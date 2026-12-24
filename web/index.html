@@ -30,7 +30,7 @@ section>.hero+*{margin-top:16px}
 #q{background:var(--c);border-radius:99px;padding-left:20px}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:12px 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:40px;padding:0 15px;border-radius:99px;background:var(--c);font-size:.85rem;white-space:nowrap}.chip[aria-pressed=true]{background:var(--d);color:#fff}
-#pie{text-align:center;margin:20px 12px 0}#cuantos{margin:4px 4px 10px}
+@media(max-width:899px){#info2{display:none}}#pie{text-align:center;margin:20px 12px 0}#cuantos{margin:4px 4px 10px}
 ul{list-style:none;margin:0;padding:0}#l{background:var(--c);border-radius:22px;padding:6px 16px}#l:empty{display:none}
 .it{position:relative;display:grid;grid-template:"fo a pr" auto "fo mo be" auto "fo es be" auto/56px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:14px 0}
 .fo{grid-area:fo;width:56px;height:56px;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:var(--f);color:var(--s)}.fo img{width:100%;height:100%;padding:5px;object-fit:contain;mix-blend-mode:multiply}.fo svg{width:34px}.no .fo{opacity:.6}
@@ -52,8 +52,8 @@ dialog{border:0;background:var(--c);color:var(--t);width:100%;max-width:640px;ma
 .marca{display:flex;align-items:center;gap:11px;padding:0 8px 26px;font-weight:500;font-size:.88rem;letter-spacing:.03em}.marca img{width:36px;height:36px;border-radius:9px;box-shadow:0 0 0 1px rgb(255 255 255/.22)}
 nav{display:grid;gap:3px}nav button{gap:12px;min-height:44px;padding:0 12px;border-radius:14px;color:#dfe4e6;text-align:left}nav i{display:grid;width:20px}nav em{margin-left:auto;font-size:.8rem;color:#ccd0cf}nav button:hover{background:rgb(255 255 255/.09)}nav [aria-current]{background:rgb(255 255 255/.17);color:#fff}#lado :focus-visible{outline-color:#fff}
 #filtros{margin-top:22px;padding:20px 8px 0;border-top:1px solid rgb(255 255 255/.13)}#filtros h2{font-size:.88rem;margin-bottom:12px}#filtros .g{gap:12px 10px;margin-bottom:16px}#filtros .g select{padding-right:24px;text-overflow:ellipsis;background-position:right 8px center;background-size:13px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23ccd0cf' stroke-width='2.400' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}#filtros label.l{color:#b9c2c5;font-size:.78rem;gap:4px}#filtros .in{min-height:40px;padding:6px 10px;font-size:.84rem;color:#fff;background-color:rgb(255 255 255/.1);border-radius:11px}#filtros .in:focus{border-color:#ccd0cf}#filtros option{background:#11212d;color:#fff}#filtros .btn.c{min-height:40px;padding:6px;font-size:.85rem;background:rgb(255 255 255/.12);color:#fff}
-header,.acc{display:none!important}main{width:100%;max-width:1120px;margin:0 auto;padding:36px 36px 72px}
-.hero{margin:0 0 18px;padding:0;background:none;color:var(--t);text-align:left}.hero p{color:var(--s)}#v-panel h1{font-size:2.4rem;margin:0 0 2px}section>.hero+*{margin-top:0}
+header,.acc{display:none!important}main{width:100%;max-width:1120px;margin:0 auto;padding:28px 36px 60px}
+.hero{display:none}section>.hero+*{margin-top:0}
 .chips{flex-wrap:wrap;margin:0;padding:14px 0 10px}#cuantos{margin:2px 4px 12px}
 #l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:0;background:none;border-radius:0}
 .it{background:var(--c);border-radius:22px;padding:18px;grid-template:"fo a" auto "fo mo" auto "fo pr" 1fr "fo es" auto "fo cu" auto/128px minmax(0,1fr);gap:0 18px;transition:box-shadow .15s}.it:hover{box-shadow:0 8px 26px rgb(6 20 27/.1)}.it a::after{border-radius:22px}
@@ -74,7 +74,7 @@ dialog{margin:auto;border-radius:28px;padding:28px}#msg{left:auto;right:32px;top
 <input class="in" id="q" type="search" placeholder="Busca un modelo" aria-label="Busca un modelo">
 <div class="chips" id="chips"></div><p class="s" id="cuantos"></p>
 <ul id="l"></ul>
-<p class="s" id="pie">El stock puede acabarse en minutos y el precio final lo pone la tienda.</p></section>
+<p class="s" id="pie"><span id="info2"></span>El stock puede acabarse en minutos y el precio final lo pone la tienda.</p></section>
 
 </main>
 <dialog id="alta" aria-labelledby="at"><h2 id="at">Recibe un correo cuando haya stock</h2><p>Te avisaremos de: <b id="que"></b>. <span class="s" id="tip"></span></p>
@@ -97,7 +97,7 @@ const f=x=>new Date(x).toLocaleString('es-PE',{timeZone:'America/Lima',day:'nume
 function msg(t){clearTimeout(tm);$('msg').textContent=t||'';$('msg').hidden=!t;if(t)tm=setTimeout(msg,4500)}
 async function cargar(){let d;try{const r=await fetch('datos.json?'+Date.now());if(!r.ok)throw 0;d=await r.json()}catch{$('info').textContent='No se pudo cargar. Prueba de nuevo en un momento.';return}
  D=Object.values(d.ofertas);const n=D.filter(o=>o.disponible).length,mal=Object.keys(d.tiendas).filter(t=>d.tiendas[t]!='ok'),viejo=Date.now()-new Date(d.actualizado)>9e6;$('num').textContent=n;$('n1').textContent=n;$('n2').textContent=D.length;$('nc').textContent=n==1?'aire':'aires';
- $('info').textContent=`Revisado el ${f(d.actualizado)}`+(viejo?'. Va con retraso: confirma en la tienda':'')+(mal.length?`. Sin respuesta: ${mal.join(', ')}`:'');
+ $('info').textContent=`Revisado el ${f(d.actualizado)}`+(viejo?'. Va con retraso: confirma en la tienda':'')+(mal.length?`. Sin respuesta: ${mal.join(', ')}`:'');$('info2').textContent=$('info').textContent+'. ';
  op('tienda',[...new Set([...Object.keys(d.tiendas),...D.map(o=>o.tienda)])]);op('btu',[...new Set(D.map(o=>o.btu).filter(Boolean))].sort((a,b)=>a-b),b=>miles(b)+' BTU');for(const k of R)op(k,[...new Set(D.map(o=>o[k]).filter(Boolean))].sort());pinta()}
 function op(i,vs,t=x=>x){const s=$(i),v=s.value;while(s.options.length>1)s.remove(1);vs.forEach(x=>s.append(new Option(t(x),x)));s.value=v;if(s.selectedIndex<0)s.value=''}
 function chips(){const c=(t,on,fn)=>{const b=el('button',t,'chip');b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();pinta()};return b},s=(k,v,t)=>c(t,$(k).value==v,()=>$(k).value=$(k).value==v?'':v);

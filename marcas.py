@@ -9,7 +9,7 @@ LEER = r"""(patron) => {
   const re = new RegExp(patron), vistos = new Map(), limpio = a => a.href.split(/[?#]/)[0];
   const urls = c => new Set([...c.querySelectorAll('a[href]')].map(limpio).filter(u => re.test(u))).size;
   // La tarjeta: su <li>, o el bloque mas grande que habla de un solo producto.
-  const caja = a => { let c = a.closest('li'); if (c) return c; c = a;
+  const caja = a => { let c = a.closest('li, [role=listitem]'); if (c) return c; c = a;
     while (c.parentElement && c.parentElement !== document.body && urls(c.parentElement) <= 1 && c.parentElement.innerText.length < 3000) c = c.parentElement;
     c.setAttribute('data-caja', ''); return c === a ? null : c; };
   for (const a of document.querySelectorAll('a[href]')) {
@@ -78,7 +78,7 @@ def leer(navegador, sitio):
 
 def capacidades(pag, sitio, cartas):
     res = {}
-    lis = pag.locator("li, [data-caja]").filter(has=pag.locator("a[href*='/air-conditioners/']")) \
+    lis = pag.locator("li, [role=listitem], [data-caja]").filter(has=pag.locator("a[href*='/air-conditioners/']")) \
              .filter(has=pag.get_by_role("button", name=re.compile(r"\d\s*BTU", re.I)))
     for i in range(lis.count()):
         li = lis.nth(i)

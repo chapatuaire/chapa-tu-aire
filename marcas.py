@@ -5,24 +5,46 @@ import re, unicodedata
 COMPRA = re.compile(r"comprar ahora|^\s*comprar\s*$|(agregar|añadir) al carr", re.I | re.M)
 SIN = re.compile(r"alerta de existencias|notificarme|no está disponible|agotado|sin stock", re.I)
 
-LEER = r"""(patron) => {
-  const re = new RegExp(patron), vistos = new Map(), limpio = a => a.href.split(/[?#]/)[0];
-  const urls = c => new Set([...c.querySelectorAll('a[href]')].map(limpio).filter(u => re.test(u))).size;
+COMUN = r"""
+  const re = new RegExp(patron), limpio = a => a.href.split(/[?#]/)[0];
+  const enlaces = c => [...c.querySelectorAll('a[href]')].filter(a => !a.hash && re.test(limpio(a)));
   // La tarjeta: su <li>, o el bloque mas grande que habla de un solo producto.
   const caja = a => { let c = a.closest('li, [role=listitem]'); if (c) return c; c = a;
-    while (c.parentElement && c.parentElement !== document.body && urls(c.parentElement) <= 1 && c.parentElement.innerText.length < 3000) c = c.parentElement;
-    c.setAttribute('data-caja', ''); return c === a ? null : c; };
-  for (const a of document.querySelectorAll('a[href]')) {
-    const url = a.href.split(/[?#]/)[0], nombre = a.innerText.trim().replace(/\s+/g, ' ');
-    if (a.hash || !re.test(url) || nombre.length < 8) continue;
-    const li = caja(a); if (!li) continue;
-    if (vistos.has(url) && vistos.get(url).nombre.length >= nombre.length) continue;
-    let texto = li.innerText;
+    while (c.parentElement && c.parentElement !== document.body && new Set(enlaces(c.parentElement).map(limpio)).size <= 1
+           && c.parentElement.innerText.length < 3000) c = c.parentElement;
+    return c === a ? null : c; };
+  const titulo = a => a.innerText.trim().replace(/\s+/g, ' ').replace(/^m[aá]s informaci[oó]n\s*:?\s*/i, '');
+  const leer = (a, li) => { let texto = li.innerText;
     for (const d of li.querySelectorAll('del, s')) if (d.innerText.trim()) texto = texto.replace(d.innerText.trim(), '');
     const im = [...li.querySelectorAll('img')].map(i => i.currentSrc || i.src).find(s => /^https:/.test(s) && !/\.svg/.test(s)) || '';
-    vistos.set(url, {url, nombre, texto, foto: im});
+    return {url: limpio(a), nombre: titulo(a), texto, foto: im}; };
+"""
+
+LEER = "(patron) => {" + COMUN + r"""
+  const vistos = new Map();
+  for (const a of enlaces(document)) {
+    const n = titulo(a), li = n.length < 8 ? null : caja(a), v = vistos.get(limpio(a));
+    if (li && !(v && v.nombre.length >= n.length)) vistos.set(limpio(a), leer(a, li));
   }
   return [...vistos.values()];
+}"""
+
+# Samsung: un boton por capacidad. Al tocarlo la tarjeta se redibuja, asi que se busca de nuevo cada vez.
+CAPACIDADES = "async (patron) => {" + COMUN + r"""
+  const cajas = () => [...new Set(enlaces(document).map(caja).filter(Boolean))];
+  const botones = c => [...c.querySelectorAll('button, [role=button], [role=radio], label')].filter(b => /\d\s*BTU/i.test(b.innerText) && !b.querySelector('button, label'));
+  const res = [], total = cajas().length;
+  for (let i = 0; i < total; i++) {
+    const n = Math.max(1, botones(cajas()[i] || document.body.cloneNode()).length);
+    for (let j = 0; j < n; j++) {
+      const b = botones(cajas()[i] || document.body.cloneNode())[j], tam = b ? (/[\d,.]+\s*BTU/i.exec(b.innerText) || [''])[0] : '';
+      if (b) { b.click(); await new Promise(r => setTimeout(r, 1800)); }
+      const c = cajas()[i]; if (!c) continue;
+      const a = enlaces(c).sort((x, y) => titulo(y).length - titulo(x).length)[0];
+      if (a && titulo(a).length >= 8) res.push({...leer(a, c), tam});
+    }
+  }
+  return res;
 }"""
 
 
@@ -70,31 +92,19 @@ def leer(navegador, sitio):
                 res[c["url"]] = ficha(c)
             if sitio.get("tamanos"):           # Samsung: un boton por capacidad
                 res = {**{k: v for k, v in res.items() if k not in {c["url"] for c in cartas}},
-                       **capacidades(pag, sitio, cartas)}
+                       **capacidades(pag, sitio)}
     finally:
         pag.close()
     return res
 
 
-def capacidades(pag, sitio, cartas):
+def capacidades(pag, sitio):
     res = {}
-    lis = pag.locator("li, [role=listitem], [data-caja]").filter(has=pag.locator("a[href*='/air-conditioners/']")) \
-             .filter(has=pag.get_by_role("button", name=re.compile(r"\d\s*BTU", re.I)))
-    for i in range(lis.count()):
-        li = lis.nth(i)
-        botones = li.get_by_role("button", name=re.compile(r"\d\s*BTU", re.I))
-        for j in range(botones.count()):
-            tam = re.search(r"[\d,.]+\s*BTU", botones.nth(j).inner_text(), re.I)
-            botones.nth(j).evaluate("b => b.click()")
-            pag.wait_for_timeout(1500)
-            en_li = li.evaluate("(li, p) => { const f = " + LEER + "; const v = f(p);"
-                                " return v.filter(c => [...li.querySelectorAll('a[href]')]"
-                                ".some(a => a.href.split(/[?#]/)[0] === c.url)); }", sitio["enlace"])
-            for c in en_li[:1]:
-                if tam:
-                    base = re.sub(r"\s*-?\s*[\d,.]+\s*BTU/hr?\b|\s*\.{3}$", "", c["nombre"])
-                    c["nombre"] = f"{base} - {tam.group(0)}"
-                res[c["url"]] = ficha(c)
+    for c in pag.evaluate(CAPACIDADES, sitio["enlace"]):
+        tam = c.pop("tam")
+        if tam:
+            c["nombre"] = re.sub(r"\s*-?\s*[\d,.]+\s*BTU/hr?\b|\s*\.{3}$", "", c["nombre"]) + f" - {tam}"
+        res[c["url"]] = ficha(c)
     if not res:
         raise RuntimeError("no se leyeron las capacidades")
     return res

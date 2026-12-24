@@ -30,7 +30,8 @@ section>.hero+*{margin-top:16px}
 #q{background:var(--c);border-radius:99px;padding-left:20px}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:12px 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:40px;padding:0 15px;border-radius:99px;background:var(--c);font-size:.85rem;white-space:nowrap}.chip[aria-pressed=true]{background:var(--d);color:#fff}
-@media(max-width:899px){#info2{display:none}}#pie{text-align:center;margin:20px 12px 0}#cuantos{margin:4px 4px 10px}
+#flota{position:fixed;z-index:4;right:16px;left:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:340px;margin-left:auto;padding:16px 46px 16px 18px;border-radius:22px;background:var(--c);box-shadow:0 10px 34px rgb(6 20 27/.24)}#flota p{margin:0 0 12px;font-size:.88rem}#flota .btn{min-height:42px;padding:8px 16px;font-size:.88rem}#noflota{position:absolute;top:4px;right:4px;width:44px;height:44px;font-size:1.4rem;line-height:1;color:var(--s)}
+#donar .qr{border:1px solid var(--b)}#donar .btn.c{width:100%}@media(min-width:900px){#flota{left:auto;right:28px;bottom:28px}#pie [data-v]{display:none}#donar{max-width:400px}}@media(max-width:899px){#info2{display:none}}#pie{text-align:center;margin:20px 12px 0}#cuantos{margin:4px 4px 10px}
 ul{list-style:none;margin:0;padding:0}#l{background:var(--c);border-radius:22px;padding:6px 16px}#l:empty{display:none}
 .it{position:relative;display:grid;grid-template:"fo a pr" auto "fo mo be" auto "fo es be" auto/56px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:14px 0}
 .fo{grid-area:fo;width:56px;height:56px;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:var(--f);color:var(--s)}.fo img{width:100%;height:100%;padding:5px;object-fit:contain;mix-blend-mode:multiply}.fo svg{width:34px}.no .fo{opacity:.6}
@@ -42,7 +43,7 @@ ul{list-style:none;margin:0;padding:0}#l{background:var(--c);border-radius:22px;
 .pr{display:flex;gap:10px;align-items:center}.tag{font-size:.8rem;color:var(--s)}.tag.ok{color:#fff}
 .qr{background:#fff;padding:14px;margin:0 auto 14px;width:min(270px,100%);border-radius:22px}.qr img{display:block;width:100%}
 nav button{display:flex;align-items:center}nav em{font-style:normal;font-variant-numeric:tabular-nums}
-@media(max-width:899px){.marca,#filtros,nav [data-v=compartir]{display:none}#lado{position:fixed;inset:auto 0 0;z-index:3;display:flex;justify-content:center;padding:0 16px calc(14px + env(safe-area-inset-bottom));pointer-events:none}nav{pointer-events:auto;display:flex;gap:2px;padding:5px;border-radius:99px;background:var(--c);box-shadow:0 8px 28px rgb(6 20 27/.18)}
+@media(max-width:899px){.marca,#filtros,nav [data-v=compartir],nav [data-v=donar]{display:none}#lado{position:fixed;inset:auto 0 0;z-index:3;display:flex;justify-content:center;padding:0 16px calc(14px + env(safe-area-inset-bottom));pointer-events:none}nav{pointer-events:auto;display:flex;gap:2px;padding:5px;border-radius:99px;background:var(--c);box-shadow:0 8px 28px rgb(6 20 27/.18)}
 nav button{min-height:46px;gap:7px;padding:0 15px;border-radius:99px;font-size:.85rem;color:var(--s);white-space:nowrap}nav i{display:none}nav em{font-size:.78rem;opacity:.75}nav [aria-current]{background:var(--d);color:#fff}}
 #msg{position:fixed;z-index:9;left:16px;right:16px;top:calc(12px + var(--st));max-width:600px;margin:auto;background:var(--t);color:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 8px 28px rgb(6 20 27/.25)}#msg.e{background:var(--e)}
 dialog{border:0;background:var(--c);color:var(--t);width:100%;max-width:640px;margin:auto auto 0;border-radius:28px 28px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom))}dialog::backdrop{background:rgb(6 20 27/.5)}.g{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-bottom:22px}.g select{appearance:none;padding-right:34px;background:var(--f) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%234a5c6a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
@@ -63,7 +64,7 @@ dialog{margin:auto;border-radius:28px;padding:28px}#msg{left:auto;right:32px;top
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:sube .2s ease-out}@keyframes sube{from{transform:translateY(16px);opacity:0}}}
 </style></head><body>
 <aside id="lado"><div class="marca"><img src="icono.svg" alt="">CHAPA TU AIRE</div>
-<nav aria-label="Menú"><button data-v="stock"><i></i><span>Con stock</span><em id="n1"></em></button><button data-v="todos"><i></i><span>Todos</span><em id="n2"></em></button><button data-v="avisar"><i></i><span>Avisarme</span></button><button data-v="compartir"><i></i><span>Compartir</span></button></nav>
+<nav aria-label="Menú"><button data-v="stock"><i></i><span>Con stock</span><em id="n1"></em></button><button data-v="todos"><i></i><span>Todos</span><em id="n2"></em></button><button data-v="avisar"><i></i><span>Avisarme</span></button><button data-v="compartir"><i></i><span>Compartir</span></button><button data-v="donar"><i></i><span>Apoyar</span></button></nav>
 <div id="filtros"><h2>Filtros</h2></div></aside>
 <main>
 <header><img src="icono.svg" alt="">CHAPA TU AIRE</header>
@@ -74,13 +75,18 @@ dialog{margin:auto;border-radius:28px;padding:28px}#msg{left:auto;right:32px;top
 <input class="in" id="q" type="search" placeholder="Busca un modelo" aria-label="Busca un modelo">
 <div class="chips" id="chips"></div><p class="s" id="cuantos"></p>
 <ul id="l"></ul>
-<p class="s" id="pie"><span id="info2"></span>El stock puede acabarse en minutos y el precio final lo pone la tienda.</p></section>
+<p class="s" id="pie"><span id="info2"></span>El stock puede acabarse en minutos y el precio final lo pone la tienda. <button class="txt" data-v="donar"><i hidden></i>Apoyar el proyecto</button></p></section>
 
 </main>
 <dialog id="alta" aria-labelledby="at"><h2 id="at">Recibe un correo cuando haya stock</h2><p>Te avisaremos de: <b id="que"></b>. <span class="s" id="tip"></span></p>
 <p class="s">Se abrirá un correo ya escrito. Solo dale a Enviar y en unos 15 minutos te confirmamos.</p>
 <a class="btn" id="porcorreo">Abrir mi correo</a><a class="btn c" id="porgmail" target="_blank" rel="noopener" style="margin-top:10px">Usar Gmail en la web</a>
 <p class="s" style="margin:16px 0 0">¿No se abre? Escribe a <b id="dir"></b> con el asunto: <b id="asu"></b></p><button class="txt" id="cerraralta">Cerrar</button></dialog>
+<div id="flota" role="complementary" aria-label="Apoyar el proyecto" hidden><p><b>¿Te sirvió?</b> Es gratis, y toda ayuda es bienvenida.</p><button class="btn" data-v="donar"><i hidden></i>Donar con Yape</button><button id="noflota" aria-label="Cerrar">×</button></div>
+<dialog id="donar" aria-labelledby="dt"><h2 id="dt">Gracias por apoyar</h2><p>Chapa tu aire es gratis. Si te ayudó, puedes yapear lo que quieras. Siempre es bienvenido.</p>
+<div class="qr"><img src="yape.png" alt="Código QR de Yape para donar" width="240" height="240" loading="lazy"></div>
+<p class="s" style="text-align:center">Escanéalo desde Yape. Si estás en el celular, guarda el QR y súbelo desde la app.</p>
+<a class="btn" href="yape.png" download="Yape Chapa tu aire.png">Guardar QR</a><button class="btn c" id="cerrardonar" style="margin-top:10px">Cerrar</button></dialog>
 <dialog id="hoja" aria-labelledby="ht"><h2 id="ht">Filtros</h2><div class="g" id="campos">
 <label class="l">Marca<select class="in" id="marca"><option value="">Todas</option></select></label><label class="l">BTU<select class="in" id="btu"><option value="">Todos</option></select></label>
 <label class="l">Tecnología<select class="in" id="tecnologia"><option value="">Todas</option></select></label><label class="l">Tipo<select class="in" id="formato"><option value="">Todos</option></select></label>
@@ -114,6 +120,7 @@ function pinta(){const n=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').to
 function modelo(o){const x=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return o.producto.replace(/aire acondicionado/i,'').replace(new RegExp('(^|\\s)'+x(o.marca)+'(?=[\\s,]|$)','i'),' ').replace(/\d{1,2}[.,\s]?000\s*btu(\/hr?)?|\d{1,2}\s*k\s*btu/i,'').replace(/\s+([,.])/g,'$1').replace(/([,.])(\s*[,.])+/g,'$1').replace(/\s+/g,' ').replace(/^[\s,.\-–]+|[\s,.\-–]+$/g,'')}
 const ico={abrir:'M4 7h16M7 12h10M10 17h4',stock:'M5 12.500l4.500 4.500L19 7.500',todos:'M4 5h6v6H4zM14 5h6v6h-6zM4 14h6v5H4zM14 14h6v5h-6z',avisar:'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0',compartir:'M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5'};
 $('abrir').firstChild.append(dibujo(ico.abrir));
+ico.donar='M12 20s-7-4.500-7-9.500A4 4 0 0 1 12 8a4 4 0 0 1 7 2.500c0 5-7 9.500-7 9.500z';
 const menu=()=>{for(const b of document.querySelectorAll('nav [data-v]'))(b.dataset.v==(solo?'stock':'todos'))?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')},hacer={stock(){solo=true;menu();pinta();scrollTo(0,0)},todos(){solo=false;menu();pinta();scrollTo(0,0)}};
 for(const b of document.querySelectorAll('[data-v]')){b.querySelector('i').append(dibujo(ico[b.dataset.v]));b.onclick=()=>hacer[b.dataset.v]()}
 // En la web los filtros viven en el panel lateral; en el celular, en la hoja.
@@ -121,6 +128,9 @@ const ancho=matchMedia('(min-width:900px)'),ubicar=()=>{const w=ancho.matches;if
 const C='__CORREO__';hacer.avisar=()=>{const k=['marca','btu','tecnologia','formato','funcion','tienda','max'].filter(i=>$(i).value),asunto='Alertas'+(k.length?': '+k.map(i=>i+'='+$(i).value).join('; '):''),cuerpo='Dale a Enviar y listo. Te confirmamos en unos 15 minutos.',q=encodeURIComponent;
  $('que').textContent=k.length?k.map(i=>i=='max'?'hasta S/ '+miles(+$(i).value):i=='btu'?miles(+$(i).value)+' BTU':$(i).value).join(', '):'cualquier aire acondicionado';$('tip').textContent=k.length?'':'Si buscas algo puntual, elige antes tus filtros.';
  $('porcorreo').href=`mailto:${C}?subject=${q(asunto)}&body=${q(cuerpo)}`;$('porgmail').href=`https://mail.google.com/mail/?view=cm&fs=1&to=${q(C)}&su=${q(asunto)}&body=${q(cuerpo)}`;$('dir').textContent=C;$('asu').textContent=asunto;$('alta').showModal()};
+// Aviso de apoyo: aparece una vez y, si lo cierran, no vuelve a salir en ese navegador.
+const guarda=v=>{try{if(v)localStorage.setItem('apoyo',v);return localStorage.getItem('apoyo')}catch{return null}},ocultar=()=>{$('flota').hidden=true;guarda('visto')};
+hacer.donar=()=>{ocultar();$('donar').showModal()};$('noflota').onclick=ocultar;$('cerrardonar').onclick=()=>$('donar').close();$('donar').onclick=e=>{if(e.target==$('donar'))$('donar').close()};if(!guarda())setTimeout(()=>{if(!document.querySelector('dialog[open]'))$('flota').hidden=false},6000);
 $('cerraralta').onclick=()=>$('alta').close();$('alta').onclick=e=>{if(e.target==$('alta'))$('alta').close()};
 hacer.compartir=async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:'Chapa tu aire',url:u});else{await navigator.clipboard.writeText(u);msg('Link copiado.')}}catch(e){if(e.name!='AbortError')msg('Copia el link desde la barra de tu navegador.')}};
 $('abrir').onclick=()=>$('hoja').showModal();$('cerrar').onclick=()=>$('hoja').close();$('hoja').onclick=e=>{if(e.target==$('hoja'))$('hoja').close()};$('limpiar').onclick=()=>{for(const i of F)$(i).value='';pinta()};

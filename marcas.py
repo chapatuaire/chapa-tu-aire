@@ -1,0 +1,201 @@
+"""Webs que se leen con un navegador real: marcas (LG, Samsung, Sole), Falabella y Sodimac."""
+import re, unicodedata
+
+# Texto visible que confirma que se puede comprar / que no hay stock.
+COMPRA = re.compile(r"comprar ahora|^\s*comprar\s*$|(agregar|añadir) al carr", re.I | re.M)
+SIN = re.compile(r"alerta de existencias|notificarme|no está disponible|agotado|sin stock", re.I)
+
+LEER = r"""(patron) => {
+  const re = new RegExp(patron), vistos = new Map();
+  for (const a of document.querySelectorAll('a[href]')) {
+    const url = a.href.split(/[?#]/)[0], nombre = a.innerText.trim().replace(/\s+/g, ' ');
+    const li = a.closest('li');
+    if (a.hash || !re.test(url) || nombre.length < 8 || !li) continue;
+    if (vistos.has(url) && vistos.get(url).nombre.length >= nombre.length) continue;
+    let texto = li.innerText;
+    for (const d of li.querySelectorAll('del, s')) if (d.innerText.trim()) texto = texto.replace(d.innerText.trim(), '');
+    const im = [...li.querySelectorAll('img')].map(i => i.currentSrc || i.src).find(s => /^https:/.test(s) && !/\.svg/.test(s)) || '';
+    vistos.set(url, {url, nombre, texto, foto: im});
+  }
+  return [...vistos.values()];
+}"""
+
+
+def precio(texto):
+    t = re.sub(r"ahorra\s*s/\s*[\d,.]+", "", texto, flags=re.I)
+    t = re.sub(r"s/\s*[\d,.]+\s*en\s*\d+\s*cuotas", "", t, flags=re.I)
+    t = re.sub(r"\d+\s*cuotas[^\n]*?\bde\s*s/\s*[\d,.]+", "", t, flags=re.I)
+    m = re.search(r"s/\s*(\d[\d,]*(?:\.\d{1,2})?)", t, re.I)
+    return float(m.group(1).replace(",", "")) if m else 0
+
+
+def ficha(c):
+    p = precio(c["texto"])
+    return {**c, "precio": p,
+            "disponible": bool(p and COMPRA.search(c["texto"]) and not SIN.search(c["texto"]))}
+
+
+def leer(navegador, sitio):
+    """Devuelve {clave: ficha}. Lanza error si una pagina no carga o viene vacia."""
+    res = {}
+    pag = navegador.new_page(locale="es-PE", viewport={"width": 1366, "height": 900})
+    try:
+        for url in sitio["paginas"]:
+            r = pag.goto(url, timeout=60000, wait_until="domcontentloaded")
+            if r and r.status >= 400:
+                raise RuntimeError(f"HTTP {r.status}")
+            pag.wait_for_function("/S\\/\\s?\\d/.test(document.body.innerText)", timeout=30000)
+            pag.wait_for_timeout(sitio.get("espera_ms", 4000))
+            for _ in range(12):                 # baja la pagina para que carguen las fotos
+                pag.mouse.wheel(0, 900)
+                pag.wait_for_timeout(250)
+            cartas = pag.evaluate(LEER, sitio["enlace"])
+            if not cartas:
+                raise RuntimeError("sin productos: cambió la página")
+            for c in cartas:
+                res[c["url"]] = ficha(c)
+            if sitio.get("tamanos"):           # Samsung: un boton por capacidad
+                res = {**{k: v for k, v in res.items() if k not in {c["url"] for c in cartas}},
+                       **capacidades(pag, sitio, cartas)}
+    finally:
+        pag.close()
+    return res
+
+
+def capacidades(pag, sitio, cartas):
+    res = {}
+    lis = pag.locator("li").filter(has=pag.locator("a[href*='/air-conditioners/']")) \
+             .filter(has=pag.get_by_role("button", name=re.compile(r"\d\s*BTU", re.I)))
+    for i in range(lis.count()):
+        li = lis.nth(i)
+        botones = li.get_by_role("button", name=re.compile(r"\d\s*BTU", re.I))
+        for j in range(botones.count()):
+            tam = re.search(r"[\d,.]+\s*BTU", botones.nth(j).inner_text(), re.I)
+            botones.nth(j).evaluate("b => b.click()")
+            pag.wait_for_timeout(1500)
+            en_li = li.evaluate("(li, p) => { const f = " + LEER + "; const v = f(p);"
+                                " return v.filter(c => [...li.querySelectorAll('a[href]')]"
+                                ".some(a => a.href.split(/[?#]/)[0] === c.url)); }", sitio["enlace"])
+            for c in en_li[:1]:
+                if tam:
+                    base = re.sub(r"\s*-?\s*[\d,.]+\s*BTU/hr?\b|\s*\.{3}$", "", c["nombre"])
+                    c["nombre"] = f"{base} - {tam.group(0)}"
+                res[c["url"]] = ficha(c)
+    if not res:
+        raise RuntimeError("no se leyeron las capacidades")
+    return res
+
+
+# ---------- Falabella y Sodimac: la pagina ya viene filtrada por "Vendido por" la tienda ----------
+
+TARJETAS = r"""() => {
+  const plano = s => (s || '').replace(/\s+/g, ' ').trim(), res = [];
+  document.querySelectorAll('[data-chapa]').forEach(e => e.removeAttribute('data-chapa'));
+  const es = e => /^por \S.{0,60}$/i.test(plano(e.textContent));
+  const todos = [...document.querySelectorAll('body *')].filter(e => es(e) && ![...e.children].some(es));
+  const solo = c => todos.filter(x => c.contains(x)).length === 1;      // una sola tarjeta
+  for (const e of todos) {
+    let c = e;
+    while (c && solo(c) && !/s\/\s*\d/i.test(c.innerText || '')) c = c.parentElement;
+    if (!c || c === document.body || !solo(c)) continue;
+    while (c.parentElement !== document.body && !c.querySelector('img') && solo(c.parentElement)) c = c.parentElement;
+    const hojas = [...c.querySelectorAll('*')].filter(h => !h.children.length && plano(h.textContent));
+    const antes = hojas.filter(h => e !== h && !e.contains(h) && (h.compareDocumentPosition(e) & 4)).map(h => plano(h.textContent));
+    const nombre = antes.at(-1) || '', marca = antes.at(-2) || '';
+    const tachado = h => { for (let x = h; x && x !== c; x = x.parentElement)
+      if (/^(DEL|S)$/.test(x.tagName) || getComputedStyle(x).textDecorationLine.includes('line-through')) return true; return false; };
+    const precios = hojas.filter(h => !tachado(h)).map(h => plano(h.textContent)).join(' ');
+    const a = c.querySelector('a[href*="/product/"],a[href*="/articulo/"]') || c.closest('a[href*="/product/"],a[href*="/articulo/"]');
+    const im = [...c.querySelectorAll('img')].map(i => i.currentSrc || i.src).find(s => /^https:/.test(s) && !/\.svg/.test(s)) || '';
+    e.setAttribute('data-chapa', res.length);
+    res.push({n: res.length, vendedor: plano(e.textContent).slice(4), nombre, marca, precios, foto: im, url: a ? a.href : ''});
+  }
+  return res;
+}"""
+
+FICHA = r"""() => {
+  const plano = s => (s || '').replace(/\s+/g, ' ').trim(), datos = {};
+  for (const f of document.querySelectorAll('tr')) if (f.cells.length > 1) datos[plano(f.cells[0].textContent)] = plano(f.cells[1].textContent);
+  const v = /vendido por\s*:?\s*([^\n]+)/i.exec(document.body.innerText);
+  const boton = [...document.querySelectorAll('button')].some(b => /^agregar( al carr(o|ito))?$/i.test(plano(b.textContent))
+    && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length);
+  const im = [...document.querySelectorAll('figure img, article img')].map(i => i.currentSrc || i.src).find(s => /^https:/.test(s)) || '';
+  return {nombre: plano((document.querySelector('h1') || {}).textContent), vendedor: v ? plano(v[1]) : '', boton, datos, foto: im};
+}"""
+
+
+def plano(t):
+    t = unicodedata.normalize("NFD", t or "")
+    return "".join(c for c in t if unicodedata.category(c) != "Mn").lower().strip()
+
+
+def precio_normal(texto):
+    """Sin tachados. Si hay dos precios, el menor es solo con tarjeta CMR: vale el otro."""
+    n = [float(x.replace(",", "")) for x in re.findall(r"s/\s*(\d[\d,]*(?:\.\d{1,2})?)", texto, re.I)]
+    return max(n, default=0)
+
+
+def rasgos_ficha(datos):
+    d = {plano(k): plano(v) for k, v in datos.items()}
+    inv, modo = d.get("tecnologia inverter", ""), d.get("modo", "")
+    return " ".join([d.get("tipo de aire acondicionado", ""),
+                     "inverter" if inv.startswith("si") else "on off" if inv.startswith("no") and "aplica" not in inv else "",
+                     "frio y calor" if "calor" in modo else "solo frio" if modo == "frio" else ""])
+
+
+def leer_tienda(navegador, sitio, interesa):
+    """Solo lo que vende la propia tienda. Lo agotado sale de la lista, y el tracker lo marca agotado."""
+    propio, res = plano(sitio["vendedor"]), {}
+    pag = navegador.new_page(locale="es-PE", viewport={"width": 1366, "height": 900})
+
+    def abrir(url):
+        r = pag.goto(url, timeout=60000, wait_until="domcontentloaded")
+        if r and r.status >= 400:
+            raise RuntimeError(f"HTTP {r.status}")
+
+    def lista(url):
+        abrir(url)
+        pag.wait_for_function("/\\bresultados?\\b/i.test(document.body.innerText)", timeout=30000)
+        pag.wait_for_timeout(sitio.get("espera_ms", 4000))
+        for _ in range(10):
+            pag.mouse.wheel(0, 900)
+            pag.wait_for_timeout(200)
+        return pag.evaluate(TARJETAS)
+
+    try:
+        for base in sitio["paginas"]:
+            for num in range(1, 6):
+                url = base if num == 1 else f"{base}&page={num}"
+                cartas = lista(url)
+                suyas = [c for c in cartas if plano(c["vendedor"]) == propio]
+                if len(cartas) - len(suyas) > len(suyas):
+                    raise RuntimeError("no aplicó el filtro de vendedor")
+                total = pag.evaluate("(/resultados?\\s*\\((\\d+)\\)|(\\d+)\\s+resultados?/i.exec(document.body.innerText) || []).slice(1).find(Boolean)")
+                if not cartas and total != "0":
+                    raise RuntimeError("sin productos: cambió la página")
+                for nombre in dict.fromkeys(c["nombre"] for c in suyas if interesa(c["nombre"])):
+                    c = next(x for x in suyas if x["nombre"] == nombre)
+                    if c["url"]:
+                        abrir(c["url"])
+                    else:                       # la tarjeta no trae link: se abre con un clic
+                        if "/product/" in pag.url or "/articulo/" in pag.url:
+                            c = next((x for x in lista(url) if x["nombre"] == nombre and plano(x["vendedor"]) == propio), None)
+                            if not c:
+                                continue
+                        pag.locator(f'[data-chapa="{c["n"]}"]').evaluate("e => e.click()")
+                        pag.wait_for_url(re.compile(r"/(product|articulo)/\d+"), timeout=30000, wait_until="domcontentloaded")
+                    pag.wait_for_function("/vendido por/i.test(document.body.innerText)", timeout=30000)
+                    pag.wait_for_timeout(sitio.get("espera_ms", 4000) // 2)
+                    f = pag.evaluate(FICHA)
+                    if plano(f["vendedor"]).split(" ")[0] != propio:
+                        continue
+                    link = pag.url.split("?")[0].split("#")[0]
+                    p = precio_normal(c["precios"])
+                    res[re.search(r"/(?:product|articulo)/(\d+)", link).group(1)] = {
+                        "url": link, "nombre": nombre, "marca": c["marca"], "foto": c["foto"] or f["foto"], "precio": p,
+                        "rasgos": rasgos_ficha(f["datos"]), "disponible": bool(p and f["boton"])}
+                if len(cartas) < 40:
+                    break
+    finally:
+        pag.close()
+    return res

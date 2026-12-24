@@ -1,0 +1,83 @@
+{
+  "precio_max_alerta": null,
+  "solo_vendido_por_la_tienda": true,
+  "tiendas": {
+    "Promart": "https://www.promart.pe",
+    "plazaVea": "https://www.plazavea.com.pe",
+    "Oechsle": "https://www.oechsle.pe",
+    "Wong": "https://www.wong.pe",
+    "Metro": "https://www.metro.pe",
+    "Coolbox": "https://www.coolbox.pe",
+    "Electrolux Perú": "https://www.electrolux.com.pe"
+  },
+  "busquedas": [
+    {
+      "nombre": "Aire acondicionado",
+      "texto": "aire acondicionado",
+      "debe_incluir": [
+        "aire acondicionado"
+      ],
+      "excluir": [
+        "soporte",
+        "control remoto",
+        "limpiador",
+        "cobertor",
+        "funda",
+        "manguera",
+        "repuesto",
+        "kit de instal",
+        "servicio",
+        "deflector",
+        "para aire acondicionado",
+        "enfriador de aire"
+      ],
+      "categorias": [
+        "aire acondicionado",
+        "aires acondicionados"
+      ]
+    }
+  ],
+  "marcas": {
+    "Falabella": {
+      "vendedor": "Falabella",
+      "busqueda": "Aire acondicionado",
+      "paginas": [
+        "https://www.falabella.com.pe/falabella-pe/category/cat6370580/Aire-Acondicionado?facetSelected=true&f.derived.variant.sellerId=FALABELLA"
+      ]
+    },
+    "Sodimac": {
+      "vendedor": "Sodimac",
+      "busqueda": "Aire acondicionado",
+      "paginas": [
+        "https://www.sodimac.com.pe/sodimac-pe/lista/cat6370580/Aire-Acondicionado?facetSelected=true&f.derived.variant.sellerId=SODIMAC"
+      ]
+    },
+    "LG Perú": {
+      "marca": "LG",
+      "busqueda": "Aire acondicionado",
+      "paginas": [
+        "https://www.lg.com/pe/aire-acondicionado-residencial/aire-acondicionado-split-pared-inverter/",
+        "https://www.lg.com/pe/aire-acondicionado-residencial/todo-aire-acondicionado-residencial/",
+        "https://www.lg.com/pe/aire-acondicionado-residencial/todo-aire-acondicionado-residencial/?firstResult=6"
+      ],
+      "enlace": "/pe/aire-acondicionado-residencial/[^/]+/[^/]+/?$"
+    },
+    "Samsung Perú": {
+      "marca": "Samsung",
+      "busqueda": "Aire acondicionado",
+      "paginas": [
+        "https://www.samsung.com/pe/air-conditioners/all-air-conditioners/"
+      ],
+      "enlace": "/pe/air-conditioners/[^/]+/[^/]{15,}/?$",
+      "tamanos": true
+    },
+    "Sole": {
+      "marca": "Sole",
+      "busqueda": "Aire acondicionado",
+      "paginas": [
+        "https://www.sole.com.pe/catalogsearch/result/?q=aire+acondicionado+split"
+      ],
+      "enlace": "sole\\.com\\.pe/aire-acondicionado[^/]*\\.html$"
+    }
+  }
+}

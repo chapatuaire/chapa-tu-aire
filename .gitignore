@@ -1,0 +1,4 @@
+datos/
+publico/
+__pycache__/
+.env

@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CHAPA TU AIRE</title>
+<meta name="description" content="Te avisamos cuando vuelve el stock de aire acondicionado en las tiendas del Perú.">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#4a5c6a"><link rel="icon" href="icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icono-180.png"><link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-title" content="Chapa tu aire">
+<style>
+@font-face{font-family:Onest;src:url(onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--f:#eef0f1;--c:#fff;--t:#06141b;--s:#4a5c6a;--b:#e1e5e6;--i:#9ba8ab;--d:#253745;--e:#b3261e;--st:env(safe-area-inset-top,0px);color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{background:var(--f);overflow-x:clip}body{margin:0;color:var(--t);font:400 15px/1.5 Onest,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:640px;margin:auto;padding:0 16px 112px}
+h1{font-size:1.5rem;line-height:1.2;letter-spacing:-.02em;font-weight:500;margin:0;text-wrap:balance}h2{font-size:1rem;font-weight:500;margin:0 0 14px}p{margin:0 0 14px}b{font-weight:500}
+.s{color:var(--s);font-size:.82rem}
+button,input,select{font:inherit;color:inherit;min-width:0}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--d);outline-offset:2px}.hero :focus-visible,header :focus-visible{outline-color:#fff}
+header{position:relative;z-index:1;display:flex;align-items:center;gap:10px;height:calc(64px + var(--st));padding-top:var(--st);color:#fff;font-weight:500;font-size:.85rem;letter-spacing:.03em}header img{width:32px;height:32px;border-radius:8px;box-shadow:0 0 0 1px rgb(255 255 255/.22)}
+main:has(#v-entrar:not([hidden])) header{visibility:hidden}
+.hero{margin:calc(-64px - var(--st)) calc(50% - 50vw) 0;padding:calc(76px + var(--st)) 20px 32px;color:#fff;background:linear-gradient(165deg,#6d8294,#4a5c6a 22%,#253745 62%,#11212d);text-align:center}
+.hero p{margin:0;color:#ccd0cf;font-size:.85rem}
+.btn{display:block;width:100%;min-height:50px;padding:10px 20px;border-radius:99px;background:var(--t);color:#fff;font-weight:500}.btn:disabled{opacity:.45}
+.btn.c{background:var(--b);color:var(--t)}.txt{color:var(--s);min-height:44px;text-decoration:underline;text-decoration-color:var(--i);text-underline-offset:4px}
+.in{font-size:1rem;width:100%;min-height:50px;padding:10px 16px;border:1px solid transparent;border-radius:14px;background:var(--f)}.in:focus{border-color:var(--d);outline:0}.in::placeholder{color:var(--s);opacity:1}
+label.l{display:grid;gap:6px;font-size:.82rem;color:var(--s)}label.l .in{font-size:1rem;color:var(--t)}form.v{display:grid;gap:16px}
+.card{background:var(--c);border-radius:22px;padding:18px;margin-bottom:14px}.card>.btn+.btn{margin-top:10px}
+section>.hero+*{margin-top:16px}
+#v-entrar .hero{padding:calc(56px + var(--st)) 24px 92px}#v-entrar .hero img{display:block;width:84px;height:84px;margin:0 auto 22px;border-radius:20px;box-shadow:0 0 0 1px rgb(255 255 255/.18),0 14px 34px rgb(6 20 27/.45)}#v-entrar h1{font-size:1.7rem;margin-bottom:10px}#v-entrar .hero p{max-width:24em;margin:auto;font-size:.95rem}
+#v-entrar .card{max-width:420px;margin:-56px auto 0;padding:22px;box-shadow:0 10px 30px rgb(6 20 27/.08)}#nota{text-align:center;margin-top:18px}
+#codigo{font-size:1.5rem;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+#v-panel h1{font-size:2.6rem;font-weight:600;letter-spacing:-.035em;margin:2px 0 4px}
+.acc{display:flex;justify-content:center;gap:26px;margin-top:24px}.acc button{width:72px;font-size:.8rem;color:#fff}.acc i{display:grid;place-items:center;width:50px;height:50px;margin:0 auto 7px;border-radius:50%;background:rgb(255 255 255/.16)}.acc svg{width:21px}.acc button:hover i{background:rgb(255 255 255/.26)}
+#q{background:var(--c);border-radius:99px;padding-left:20px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:12px 16px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 15px;border-radius:99px;background:var(--c);font-size:.85rem;white-space:nowrap}.chip[aria-pressed=true]{background:var(--d);color:#fff}
+#pie{text-align:center;margin:20px 12px 0}#cuantos{margin:4px 4px 10px}
+ul{list-style:none;margin:0;padding:0}#l{background:var(--c);border-radius:22px;padding:6px 16px}#l:empty{display:none}
+.it{position:relative;display:grid;grid-template:"fo a pr" auto "fo mo be" auto "fo es be" auto/56px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:14px 0}
+.fo{grid-area:fo;width:56px;height:56px;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:var(--f);color:var(--s)}.fo img{width:100%;height:100%;padding:5px;object-fit:contain;mix-blend-mode:multiply}.fo svg{width:34px}.no .fo{opacity:.6}
+.it a{grid-area:a;color:inherit;text-decoration:none;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it a::after{content:"";position:absolute;inset:0;border-radius:12px}
+.mo{grid-area:mo;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.it b{grid-area:pr;font-variant-numeric:tabular-nums}.no b{color:var(--s)}
+.es{grid-area:es;justify-self:start;margin-top:3px;display:flex;gap:8px;align-items:center}.ok{padding:1px 10px;border-radius:99px;background:var(--d);color:#fff}.cu{display:none}
+.bell{grid-area:be;justify-self:end;position:relative;z-index:1;width:44px;height:44px;margin:0 -10px -6px 0;display:grid;place-items:center;color:var(--s)}.bell svg{width:20px}.bell[aria-pressed=true]{color:var(--t)}.bell[aria-pressed=true] path{fill:currentColor}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;min-height:44px}.fila>:first-child{min-width:0;overflow-wrap:anywhere}
+.pr{display:flex;gap:10px;align-items:center}.tag{font-size:.8rem;color:var(--s)}.tag.ok{color:#fff}
+.qr{background:#fff;padding:14px;margin:0 auto 14px;width:min(270px,100%);border-radius:22px}.qr img{display:block;width:100%}
+nav{position:fixed;inset:auto 0 0;z-index:3;display:flex;justify-content:center;padding:0 16px calc(14px + env(safe-area-inset-bottom));pointer-events:none}nav div{pointer-events:auto;display:flex;gap:2px;padding:5px;border-radius:99px;background:var(--c);box-shadow:0 8px 28px rgb(6 20 27/.18)}
+nav button{min-height:44px;padding:0 20px;border-radius:99px;font-size:.85rem;color:var(--s)}nav [aria-current=page]{background:var(--d);color:#fff}
+#msg{position:fixed;z-index:9;left:16px;right:16px;top:calc(12px + var(--st));max-width:600px;margin:auto;background:var(--t);color:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 8px 28px rgb(6 20 27/.25)}#msg.e{background:var(--e)}
+dialog{border:0;background:var(--c);color:var(--t);width:100%;max-width:640px;margin:auto auto 0;border-radius:28px 28px 0 0;padding:24px 20px calc(20px + env(safe-area-inset-bottom))}dialog::backdrop{background:rgb(6 20 27/.5)}.g{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-bottom:22px}.g select{appearance:none;padding-right:34px;background:var(--f) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%234a5c6a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.dos{display:grid;grid-template-columns:1fr 1.600fr;gap:10px}
+@media(min-width:900px){main{max-width:820px;padding:0 32px 72px}header{height:88px}.hero{margin-top:-88px;padding-top:104px;padding-bottom:40px}
+nav{position:absolute;inset:22px max(32px,calc(50vw - 378px)) auto auto;padding:0}nav div{background:none;box-shadow:none;padding:0}nav button{color:#fff}nav button:hover{background:rgb(255 255 255/.12)}nav [aria-current=page]{background:rgb(255 255 255/.2)}nav :focus-visible{outline-color:#fff}
+#v-panel h1{font-size:3.2rem}#v-entrar .hero{padding-top:72px}#v-entrar h1{font-size:2rem}.chips{flex-wrap:wrap;margin:0;padding:12px 0}#l{padding:8px 24px}.it{padding:16px 0}.cu{display:inline}.fo{width:64px;height:64px}.it{grid-template-columns:64px minmax(0,1fr) auto;gap:0 18px}
+#v-pago>:not(.hero),#v-alertas>:not(.hero),#v-cuenta>:not(.hero),#v-admin>:not(.hero){max-width:520px;margin-left:auto;margin-right:auto}dialog{margin:auto;border-radius:28px;padding:28px}#msg{left:auto;right:32px;top:88px;max-width:380px;margin:0}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:sube .2s ease-out}@keyframes sube{from{transform:translateY(16px);opacity:0}}}
+</style></head><body><main>
+<header><img src="icono.svg" alt="">CHAPA TU AIRE</header>
+<div id="msg" role="status" hidden></div>
+
+<section id="v-panel"><div class="hero"><p>Con stock ahora</p><h1><span id="num">–</span> <span id="nc">aires</span></h1><p id="info">Cargando…</p>
+<div class="acc"><button id="abrir"><i></i>Filtros<span id="nmas"></span></button><button id="compartir"><i></i>Compartir</button></div></div>
+<input class="in" id="q" type="search" placeholder="Busca un modelo" aria-label="Busca un modelo">
+<div class="chips" id="chips"></div><p class="s" id="cuantos"></p>
+<ul id="l"></ul>
+<p class="s" id="pie">¿Quieres un correo cuando se abra stock? Pídeselo a quien te pasó este link. El stock puede acabarse en minutos y el precio final lo pone la tienda.</p></section>
+
+</main>
+<dialog id="hoja" aria-labelledby="ht"><h2 id="ht">Filtros</h2><div class="g">
+<label class="l">Marca<select class="in" id="marca"><option value="">Todas</option></select></label><label class="l">BTU<select class="in" id="btu"><option value="">Todos</option></select></label>
+<label class="l">Tecnología<select class="in" id="tecnologia"><option value="">Todas</option></select></label><label class="l">Tipo<select class="in" id="formato"><option value="">Todos</option></select></label>
+<label class="l">Función<select class="in" id="funcion"><option value="">Todas</option></select></label><label class="l">Tienda<select class="in" id="tienda"><option value="">Todas</option></select></label>
+<label class="l">Precio máximo<input class="in" id="max" type="number" min="0" inputmode="numeric"></label><label class="l">Ordenar por<select class="in" id="orden"><option value="p">Menor precio</option><option value="c">Más reciente</option></select></label></div>
+<div class="dos"><button class="btn c" id="limpiar">Limpiar</button><button class="btn" id="cerrar">Ver productos</button></div></dialog>
+<script>
+const $=i=>document.getElementById(i),R=['marca','formato','tecnologia','funcion'],F=['q','tienda','btu','max',...R];let D=[],solo=true,tm;
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const dibujo=(d,b='0 0 24 24')=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),p=document.createElementNS(n,'path');s.setAttribute('viewBox',b);s.setAttribute('aria-hidden','true');for(const[k,v]of Object.entries({d,fill:'none',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'}))p.setAttribute(k,v);s.append(p);return s};
+const aire=()=>dibujo('M4 6h32a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM8 14h24M11 24c0 3-3 3-3 6M20 24v7M29 24c0 3 3 3 3 6','0 0 40 36'),campana=()=>dibujo('M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0');
+const sol=x=>'S/ '+x.toLocaleString('es-PE',{minimumFractionDigits:x%1?2:0,maximumFractionDigits:2}),miles=x=>x.toLocaleString('es-PE');
+const f=x=>new Date(x).toLocaleString('es-PE',{timeZone:'America/Lima',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}).replace(/\.,/,',').replace(/([ap])\.\s?m\./,'$1m');
+function msg(t){clearTimeout(tm);$('msg').textContent=t||'';$('msg').hidden=!t;if(t)tm=setTimeout(msg,4500)}
+async function cargar(){let d;try{const r=await fetch('datos.json?'+Date.now());if(!r.ok)throw 0;d=await r.json()}catch{$('info').textContent='No se pudo cargar. Prueba de nuevo en un momento.';return}
+ D=Object.values(d.ofertas);const n=D.filter(o=>o.disponible).length,mal=Object.keys(d.tiendas).filter(t=>d.tiendas[t]!='ok'),viejo=Date.now()-new Date(d.actualizado)>9e6;$('num').textContent=n;$('nc').textContent=n==1?'aire':'aires';
+ $('info').textContent=`Revisado el ${f(d.actualizado)}`+(viejo?'. Va con retraso: confirma en la tienda':'')+(mal.length?`. Sin respuesta: ${mal.join(', ')}`:'');
+ op('tienda',[...new Set([...Object.keys(d.tiendas),...D.map(o=>o.tienda)])]);op('btu',[...new Set(D.map(o=>o.btu).filter(Boolean))].sort((a,b)=>a-b),b=>miles(b)+' BTU');for(const k of R)op(k,[...new Set(D.map(o=>o[k]).filter(Boolean))].sort());pinta()}
+function op(i,vs,t=x=>x){const s=$(i),v=s.value;while(s.options.length>1)s.remove(1);vs.forEach(x=>s.append(new Option(t(x),x)));s.value=v;if(s.selectedIndex<0)s.value=''}
+function chips(){const c=(t,on,fn)=>{const b=el('button',t,'chip');b.setAttribute('aria-pressed',on);b.onclick=()=>{fn();pinta()};return b},s=(k,v,t)=>c(t,$(k).value==v,()=>$(k).value=$(k).value==v?'':v);
+ const x=$('chips').scrollLeft;$('chips').replaceChildren(c('Con stock',solo,()=>solo=!solo),...[...$('tecnologia').options].filter(o=>o.value=='Inverter').map(()=>s('tecnologia','Inverter','Inverter')),...[...$('btu').options].filter(o=>[9000,12000,18000,24000].includes(+o.value)).map(o=>s('btu',o.value,o.text)));$('chips').scrollLeft=x}
+function pinta(){const n=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),q=n($('q').value).split(/\s+/).filter(Boolean),m=+$('max').value;
+ const r=D.filter(o=>(!solo||o.disponible)&&(!$('tienda').value||o.tienda==$('tienda').value)&&(!$('btu').value||o.btu==$('btu').value)&&R.every(k=>!$(k).value||o[k]==$(k).value)&&(!m||o.precio&&o.precio<=m)&&q.every(p=>n(o.producto+' '+o.marca).includes(p)))
+ .sort((a,b)=>b.disponible-a.disponible||($('orden').value=='c'?b.cambio.localeCompare(a.cambio):(a.precio||1e9)-(b.precio||1e9)));
+ const k=['tienda','btu','max',...R].filter(i=>$(i).value).length;$('nmas').textContent=k?` · ${k}`:'';$('cerrar').textContent=`Ver ${r.length} ${r.length==1?'producto':'productos'}`;$('cuantos').textContent=r.length?`${r.length} ${r.length==1?'producto':'productos'}`:solo?'Sin stock por ahora':'Nada coincide';chips();
+ $('l').replaceChildren(...r.map(o=>{const li=el('li',null,o.disponible?'it':'it no'),fo=el('div',null,'fo'),corto=o.marca&&o.btu,a=el('a',corto?`${o.marca} ${miles(o.btu)} BTU`:o.producto);
+  if(/^https:\/\//.test(o.foto||'')){const g=el('img');g.alt='';g.loading='lazy';g.referrerPolicy='no-referrer';g.onerror=()=>g.replaceWith(aire());g.src=o.foto;fo.append(g)}else fo.append(aire());
+  if(/^https:\/\//.test(o.url))a.href=o.url;a.target='_blank';a.rel='noopener';a.title=o.producto;a.setAttribute('aria-label',`${o.producto}, en ${o.tienda}`);
+  const es=el('div',null,'es');es.append(el('span',(!o.disponible?'Agotado':o.cantidad&&o.cantidad<=10?(o.cantidad==1?'Queda 1':'Quedan '+o.cantidad):'Hay')+' en '+o.tienda,o.disponible?'s ok':'s'),el('span','Desde el '+f(o.cambio),'s cu'));
+  li.append(fo,a,el('div',corto?modelo(o):[o.tecnologia,o.funcion].filter(Boolean).join(', '),'s mo'),es,el('b',o.precio?sol(o.precio):'Sin precio'));return li}))}
+function modelo(o){const x=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return o.producto.replace(/aire acondicionado/i,'').replace(new RegExp('(^|\\s)'+x(o.marca)+'(?=[\\s,]|$)','i'),' ').replace(/\d{1,2}[.,\s]?000\s*btu(\/hr?)?|\d{1,2}\s*k\s*btu/i,'').replace(/\s+([,.])/g,'$1').replace(/([,.])(\s*[,.])+/g,'$1').replace(/\s+/g,' ').replace(/^[\s,.\-–]+|[\s,.\-–]+$/g,'')}
+for(const[i,d]of[['abrir','M4 7h16M7 12h10M10 17h4'],['compartir','M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5']])$(i).firstChild.append(dibujo(d));
+$('compartir').onclick=async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:'Chapa tu aire',url:u});else{await navigator.clipboard.writeText(u);msg('Link copiado.')}}catch(e){if(e.name!='AbortError')msg('Copia el link desde la barra de tu navegador.')}};
+$('abrir').onclick=()=>$('hoja').showModal();$('cerrar').onclick=()=>$('hoja').close();$('hoja').onclick=e=>{if(e.target==$('hoja'))$('hoja').close()};$('limpiar').onclick=()=>{for(const i of F)$(i).value='';pinta()};
+[...F,'orden'].forEach(i=>$(i).addEventListener('input',pinta));cargar();setInterval(cargar,120000);
+</script></body></html>

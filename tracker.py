@@ -1,0 +1,303 @@
+"""Tracker de stock y precio en tiendas peruanas y webs oficiales de marca.
+
+Uso:  python tracker.py          una revision
+      python tracker.py --cada 15   repite cada 15 minutos
+Alertas (opcional): variables TELEGRAM_TOKEN y TELEGRAM_CHAT_ID.
+Falabella, Sodimac, LG, Samsung y Sole necesitan Playwright (ver LEEME.md).
+"""
+import argparse, hashlib, json, os, re, threading, time, unicodedata
+import urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+BASE = Path(__file__).parent
+CONFIG = BASE / "config.json"
+DATOS = Path(os.getenv("DATA_DIR", BASE / "datos")) / "datos.json"
+CERROJO = threading.RLock()            # protege la lectura y escritura de DATOS
+LIMA = timezone(timedelta(hours=-5))
+POR_PAGINA, MAX_PAGINAS, PAUSA = 50, 50, 1.5      # 2500 resultados por busqueda
+
+
+def normal(t):
+    t = unicodedata.normalize("NFD", t or "")
+    return "".join(c for c in t if unicodedata.category(c) != "Mn").lower()
+
+
+def pedir(url):
+    req = urllib.request.Request(url, headers={
+        "Accept": "application/json", "User-Agent": "tracker-stock-peru/1.1"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def btu(nombre):
+    m = re.search(r"(\d{1,2})(?:[.,\s]?000\s*btu|\s*k\s*btu)", normal(nombre))
+    return int(m.group(1)) * 1000 if m else None
+
+
+def rasgos(texto):
+    """Tipo, tecnologia y funcion segun el nombre, la ficha o el link. None si no lo dice."""
+    t = re.sub(r"[^a-z0-9]+", " ", normal(texto))
+    tipo = next((n for n, r in (("Portátil", r"portatil"), ("Ventana", r"ventana"), ("Cassette", r"cass?ette?"),
+                                ("Piso techo", r"piso techo|techo piso"), ("Split", r"split|wall mount"))
+                 if re.search(r, t)), None)
+    tec = "Inverter" if "inverter" in t else "On/Off" if re.search(r"on ?off|convencional", t) else None
+    fun = ("Frío y calor" if re.search(r"frio ?(y |o )?(calor|caliente)|calefaccion", t)
+           else "Solo frío" if re.search(r"solo frio|frio solo|funcion (solo )?frio", t) else None)
+    return {"formato": tipo, "tecnologia": tec, "funcion": fun}
+
+
+def marca(x):
+    x = " ".join((x or "").split())
+    return x.upper() if len(x) <= 3 else x.title()
+
+
+def es_del_rubro(p, b):
+    """Por nombre, o por categoria si el nombre trae BTU (hay equipos que no dicen "aire acondicionado")."""
+    nombre = normal(p["productName"])
+    if all(normal(x) in nombre for x in b["debe_incluir"]):
+        return True
+    cats = normal(" ".join(p.get("categories") or []))
+    return "btu" in nombre and any(normal(c) in cats for c in b.get("categorias", []))
+
+
+def foto(item):
+    u = ((item.get("images") or [{}])[0].get("imageUrl") or "").split("?")[0]
+    return re.sub(r"(/arquivos/ids/\d+)(?=/)", r"\1-300-300", u) if u.startswith("https://") else ""
+
+
+def buscar(base, b):
+    """Todos los productos de una busqueda. Lanza error si la tienda falla."""
+    salida = []
+    for p in range(MAX_PAGINAS):
+        q = urllib.parse.urlencode({"ft": b["texto"], "_from": p * POR_PAGINA,
+                                    "_to": (p + 1) * POR_PAGINA - 1})
+        lote = pedir(f"{base}/api/catalog_system/pub/products/search?{q}")
+        salida += lote
+        time.sleep(PAUSA)
+        if len(lote) < POR_PAGINA:
+            return salida, True
+    return salida, False
+
+
+def es_de_terceros(p, item):
+    """La tienda figura como vendedor "1" hasta en lo que vende un tercero, con precio 0."""
+    rotulo = normal(" ".join(str(v) for k in ("Vendido por", "Tipo de Producto") for v in p.get(k) or []))
+    return (any(str(s["sellerId"]) != "1" for s in item["sellers"])
+            or bool(re.search(r"marketplace|marcas aliadas|seller ?center", rotulo)))
+
+
+def ofertas(tienda, b, productos, solo_tienda=True):
+    """Una oferta por tienda + SKU + vendedor. En VTEX el vendedor "1" es la propia tienda."""
+    res = {}
+    for p in productos:
+        nombre = normal(p["productName"])
+        if not es_del_rubro(p, b):
+            continue
+        if any(normal(x) in nombre for x in b["excluir"]):
+            continue
+        fichas = " ".join(str(v) for k in ("Sub Tipo de Producto", "Tipo de aire acondicionado", "Tipo", "Tecnología",
+                          "Modelo") for v in p.get(k) or [])
+        cap = re.sub(r"\D", "", str(next((p[k][0] for k in ("Capacidad de enfriamiento (BTU)", "BTU", "Capacidad de enfriamiento",
+                     "Capacidad") if p.get(k) and (k != "Capacidad" or "btu" in normal(p[k][0]))), "")))
+        for item in p["items"]:
+            for s in item["sellers"]:
+                if solo_tienda and str(s["sellerId"]) != "1":
+                    continue                   # marketplace
+                o = s["commertialOffer"]
+                cant, precio = o.get("AvailableQuantity") or 0, o.get("Price") or 0
+                if solo_tienda and precio <= 0 and es_de_terceros(p, item):
+                    continue                   # la tienda no lo vende: solo es la vitrina
+                res[f"{tienda}|{item['itemId']}|{s['sellerId']}"] = {
+                    "tienda": tienda, "busqueda": b["nombre"],
+                    "producto": p["productName"], "marca": marca(p.get("brand")),
+                    **rasgos(f"{p['productName']} {item.get('name') or ''} {fichas}"),
+                    "vendedor": s["sellerName"], "url": p["link"], "foto": foto(item),
+                    "btu": btu(p["productName"]) or btu(item.get("name"))
+                    or (int(cap) if 5 <= len(cap) + 1 <= 6 and int(cap) >= 5000 else None),
+                    "precio": precio, "cantidad": cant,
+                    "disponible": cant > 0 and precio > 0}
+    return res
+
+
+def revisar_marcas(cfg, nuevas, completas, conocidas, tiendas):
+    sitios = cfg.get("marcas", {})
+    if not sitios:
+        return
+    try:
+        from playwright.sync_api import sync_playwright
+        import marcas
+    except ImportError:
+        tiendas.update({n: "error: falta instalar Playwright" for n in sitios})
+        return
+    with sync_playwright() as pw:
+        nav = pw.chromium.launch(channel=os.getenv("NAVEGADOR") or None)
+        for nombre, sitio in sitios.items():
+            try:
+                b = next(x for x in cfg["busquedas"] if x["nombre"] == sitio["busqueda"])
+                leidos = (marcas.leer_tienda(nav, sitio, lambda n: es_del_rubro(
+                              {"productName": n, "categories": b.get("categorias", [])}, b)
+                              and not any(normal(x) in normal(n) for x in b["excluir"]))
+                          if sitio.get("vendedor") else marcas.leer(nav, sitio))
+                for clave, f in leidos.items():
+                    url = f["url"]
+                    if any(normal(x) in normal(f["nombre"]) for x in sitio.get("excluir", [])):
+                        continue
+                    nuevas[f"{nombre}|{clave}"] = {
+                        "tienda": nombre, "busqueda": sitio["busqueda"], "producto": f["nombre"],
+                        "marca": marca(f.get("marca") or sitio.get("marca")),
+                        **rasgos(f"{f['nombre']} {url} {f.get('rasgos', '')}"), "vendedor": nombre, "url": url, "foto": f.get("foto", ""),
+                        "btu": btu(f["nombre"]), "precio": f["precio"], "cantidad": None,
+                        "disponible": f["disponible"]}
+                completas.add((nombre, sitio["busqueda"]))
+                conocidas.add(f"{nombre}|{sitio['busqueda']}")
+                tiendas[nombre] = "ok"
+            except Exception as e:
+                tiendas[nombre] = f"error: {str(e).splitlines()[0][:80]}"
+        nav.close()
+
+
+def comparar(previas, nuevas, completas, ahora):
+    """Actualiza el estado y devuelve los avisos (reposicion / baja de precio)."""
+    avisos, estado = [], dict(previas)
+    for k, n in nuevas.items():
+        v = previas.get(k)
+        n["visto"] = ahora
+        n["cambio"] = v["cambio"] if v and v["disponible"] == n["disponible"] else ahora
+        n["precio_min"] = min([x for x in (n["precio"], (v or {}).get("precio_min")) if x],
+                              default=0)
+        if not n["precio"] and v:
+            n["precio"] = v["precio"]          # agotado: conserva el ultimo precio
+        if n["disponible"]:
+            if not v or not v["disponible"]:
+                avisos.append(("stock", n, None))
+            elif 0 < n["precio"] < v["precio"]:
+                avisos.append(("precio", n, v["precio"]))
+        estado[k] = n
+    # Lo que ya no aparece cuenta como agotado, solo si la busqueda se leyo entera.
+    for k, v in previas.items():
+        if k not in nuevas and v["disponible"] and (v["tienda"], v["busqueda"]) in completas:
+            estado[k] = {**v, "disponible": False, "cantidad": 0, "cambio": ahora}
+    return estado, avisos
+
+
+def telegram(avisos, precio_max):
+    token, chat = os.getenv("TELEGRAM_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
+    avisos = [a for a in avisos if (not precio_max or a[1]["precio"] <= precio_max)
+              and (a[0] == "stock" or a[1]["precio"] <= a[2] * 0.95)]
+    if not (token and chat and avisos):
+        return
+    lineas = []
+    for tipo, o, antes in avisos[:15]:
+        cab = "SE ABRIÓ STOCK" if tipo == "stock" else f"BAJÓ de S/ {antes:,.2f}"
+        lineas.append(f"{cab} · {o['tienda']} ({o['vendedor']})\n{o['producto']}\n"
+                      f"S/ {o['precio']:,.2f}\n{o['url']}")
+    if len(avisos) > 15:
+        lineas.append(f"...y {len(avisos) - 15} más en el panel.")
+    for i in range(0, len(lineas), 5):
+        datos = urllib.parse.urlencode({"chat_id": chat, "disable_web_page_preview": "true",
+                                        "text": "\n\n".join(lineas[i:i + 5])}).encode()
+        try:
+            urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage",
+                                   datos, timeout=30).close()
+        except (urllib.error.URLError, OSError) as e:
+            print("Telegram falló:", type(e).__name__)   # sin URL: contiene el token
+
+
+def cargar():
+    return json.loads(DATOS.read_text("utf-8")) if DATOS.exists() else {}
+
+
+def guardar(datos):
+    DATOS.parent.mkdir(parents=True, exist_ok=True)
+    for k, o in datos["ofertas"].items():
+        o["id"] = hashlib.sha1(k.encode()).hexdigest()[:12]
+    tmp = DATOS.with_suffix(".tmp")
+    tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=1), "utf-8")
+    tmp.replace(DATOS)
+
+
+def leer_enlace(cfg, tienda, slug):
+    """Un producto por su link. Devuelve {} si no existe o lo vende un tercero."""
+    url = f"{cfg['tiendas'][tienda]}/api/catalog_system/pub/products/search/{slug}/p"
+    b = {"nombre": f"enlace:{slug}", "debe_incluir": [], "excluir": []}
+    return ofertas(tienda, b, pedir(url), cfg.get("solo_vendido_por_la_tienda", True))
+
+
+def agregar_enlace(tienda, slug):
+    """Lee un link nuevo ya mismo y lo suma al estado como linea base."""
+    nuevas = leer_enlace(json.loads(CONFIG.read_text("utf-8")), tienda, slug)
+    if nuevas:
+        ahora = datetime.now(LIMA).isoformat(timespec="seconds")
+        with CERROJO:
+            d = cargar()
+            of = d.setdefault("ofertas", {})
+            for k, n in nuevas.items():
+                of.setdefault(k, {**n, "visto": ahora, "cambio": ahora, "precio_min": n["precio"]})
+            d["leidas"] = sorted({*d.get("leidas", []), f"{tienda}|enlace:{slug}"})
+            d.setdefault("tiendas", {})
+            d.setdefault("actualizado", ahora)
+            guardar(d)
+    return nuevas
+
+
+def revisar(enlaces=lambda: set()):
+    cfg = json.loads(CONFIG.read_text("utf-8"))
+    ahora = datetime.now(LIMA).isoformat(timespec="seconds")
+    nuevas, completas, conocidas, tiendas = {}, set(), set(), {}
+    for tienda, base in cfg["tiendas"].items():
+        tiendas[tienda] = "ok"
+        for b in cfg["busquedas"]:
+            try:
+                prods, entera = buscar(base, b)
+                nuevas.update(ofertas(tienda, b, prods, cfg.get("solo_vendido_por_la_tienda", True)))
+                if entera:
+                    completas.add((tienda, b["nombre"]))
+                conocidas.add(f"{tienda}|{b['nombre']}")
+            except Exception as e:             # una tienda caida no frena al resto
+                tiendas[tienda] = f"error: {type(e).__name__} {getattr(e, 'code', '')}".strip()
+    for tienda, slug in sorted(enlaces()):
+        if tienda not in cfg["tiendas"]:
+            continue
+        try:
+            for k, o in leer_enlace(cfg, tienda, slug).items():
+                nuevas.setdefault(k, o)
+            completas.add((tienda, f"enlace:{slug}"))
+            conocidas.add(f"{tienda}|enlace:{slug}")
+        except Exception as e:
+            print(f"link {tienda}/{slug}: {type(e).__name__}")
+        time.sleep(PAUSA)
+    try:
+        revisar_marcas(cfg, nuevas, completas, conocidas, tiendas)
+    except Exception as e:
+        for m in cfg.get("marcas", {}):
+            tiendas.setdefault(m, f"error: navegador ({type(e).__name__})")
+    for tienda, est in tiendas.items():
+        n = [o for o in nuevas.values() if o["tienda"] == tienda]
+        print(f"{tienda:16} {sum(o['disponible'] for o in n)} con stock de {len(n)}  [{est}]")
+    with CERROJO:
+        previo = cargar()
+        estado, avisos = comparar(previo.get("ofertas", {}), nuevas, completas, ahora)
+        # La primera lectura de cada tienda es la linea base: no avisa.
+        ya = set(previo.get("leidas", []))
+        avisos = [a for a in avisos if f"{a[1]['tienda']}|{a[1]['busqueda']}" in ya]
+        vivos = {f"{t}|enlace:{s}" for t, s in enlaces()}
+        estado = {k: o for k, o in estado.items() if not o["busqueda"].startswith("enlace:")
+                  or f"{o['tienda']}|{o['busqueda']}" in vivos}
+        leidas = {x for x in ya | conocidas if "|enlace:" not in x or x in vivos}
+        guardar({"actualizado": ahora, "tiendas": tiendas,
+                 "leidas": sorted(leidas), "ofertas": estado})
+    print(f"{len(avisos)} avisos")
+    telegram(avisos, cfg.get("precio_max_alerta"))
+    return avisos
+
+
+if __name__ == "__main__":
+    a = argparse.ArgumentParser()
+    a.add_argument("--cada", type=int, metavar="MIN")
+    cada = a.parse_args().cada
+    while True:
+        revisar()
+        if not cada:
+            break
+        time.sleep(max(cada, 5) * 60)

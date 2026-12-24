@@ -1,0 +1,65 @@
+name: Revisar stock
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: Mandar un correo de prueba a la primera persona de la lista
+        type: choice
+        options: ["no", "si"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: stock
+  cancel-in-progress: false
+jobs:
+  revisar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    env:
+      REPO: ${{ github.repository }}
+      TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Preparar
+        run: pip install --quiet --break-system-packages playwright
+      - name: Traer el estado anterior
+        run: |
+          mkdir -p datos
+          codigo=0
+          git ls-remote --exit-code --heads "https://github.com/$REPO" estado > /dev/null || codigo=$?
+          if [ "$codigo" = 0 ]; then
+            git fetch --quiet --depth 1 "https://github.com/$REPO" estado
+            git show FETCH_HEAD:datos.json > datos/datos.json
+          elif [ "$codigo" != 2 ]; then
+            exit 1
+          fi
+      - name: Revisar tiendas y avisar
+        env:
+          NAVEGADOR: chrome
+          PAGINA: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+          PRUEBA: ${{ inputs.prueba }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          DESTINATARIOS: ${{ secrets.DESTINATARIOS }}
+        run: python3 -u nube.py
+      - name: Guardar el estado
+        run: |
+          mkdir /tmp/estado && cp datos/datos.json /tmp/estado/ && cd /tmp/estado
+          git init --quiet -b estado && git add datos.json
+          git -c user.name=chapa-tu-aire -c user.email=bot@users.noreply.github.com commit --quiet -m "Estado"
+          git push --quiet --force "https://x-access-token:$TOKEN@github.com/$REPO" estado
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: publico
+          retention-days: 1
+      - id: pagina
+        uses: actions/deploy-pages@v5

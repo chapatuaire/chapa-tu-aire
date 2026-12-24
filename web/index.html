@@ -1,7 +1,8 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CHAPA TU AIRE</title>
 <meta name="description" content="Te avisamos cuando vuelve el stock de aire acondicionado en las tiendas del Perú.">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#4a5c6a"><link rel="icon" href="icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icono-180.png"><link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-title" content="Chapa tu aire">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#4a5c6a"><meta property="og:type" content="website"><meta property="og:site_name" content="Chapa tu aire"><meta property="og:title" content="Chapa tu aire"><meta property="og:description" content="Mira qué tiendas del Perú tienen aire acondicionado con stock ahora."><meta property="og:url" content="__URL__/"><meta property="og:image" content="__URL__/compartir.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Logo de Chapa tu aire"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icono-180.png"><link rel="manifest" href="app.webmanifest"><meta name="apple-mobile-web-app-title" content="Chapa tu aire">
 <style>
 @font-face{font-family:Onest;src:url(onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{--f:#eef0f1;--c:#fff;--t:#06141b;--s:#4a5c6a;--b:#e1e5e6;--i:#9ba8ab;--d:#253745;--e:#b3261e;--st:env(safe-area-inset-top,0px);color-scheme:light}
@@ -130,7 +131,7 @@ const C='__CORREO__';hacer.avisar=()=>{const k=['marca','btu','tecnologia','form
 // Aviso de apoyo: sale en cada visita. La X lo oculta solo hasta que se vuelva a abrir la pagina.
 hacer.donar=()=>$('donar').showModal();$('noflota').onclick=()=>$('flota').hidden=true;$('cerrardonar').onclick=()=>$('donar').close();$('donar').onclick=e=>{if(e.target==$('donar'))$('donar').close()};
 $('cerraralta').onclick=()=>$('alta').close();$('alta').onclick=e=>{if(e.target==$('alta'))$('alta').close()};
-hacer.compartir=async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:'Chapa tu aire',url:u});else{await navigator.clipboard.writeText(u);msg('Link copiado.')}}catch(e){if(e.name!='AbortError')msg('Copia el link desde la barra de tu navegador.')}};
+hacer.compartir=async()=>{const u=location.origin+location.pathname;try{if(navigator.share)await navigator.share({url:u});else{await navigator.clipboard.writeText(u);msg('Link copiado.')}}catch(e){if(e.name!='AbortError')msg('Copia el link desde la barra de tu navegador.')}};
 $('abrir').onclick=()=>$('hoja').showModal();$('cerrar').onclick=()=>$('hoja').close();$('hoja').onclick=e=>{if(e.target==$('hoja'))$('hoja').close()};$('limpiar').onclick=()=>{for(const i of F)$(i).value='';pinta()};
 [...F,'orden'].forEach(i=>$(i).addEventListener('input',pinta));cargar();setInterval(cargar,120000);
 </script></body></html>

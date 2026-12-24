@@ -290,7 +290,7 @@ def main():
     shutil.rmtree(pub, ignore_errors=True)
     shutil.copytree("web", pub)
     p = pub / "index.html"
-    p.write_text(p.read_text("utf-8").replace("__CORREO__", YO), "utf-8")
+    p.write_text(p.read_text("utf-8").replace("__CORREO__", YO).replace("__URL__", URL.rstrip("/")), "utf-8")
     shutil.copy(tracker.DATOS, pub / "datos.json")
 
 

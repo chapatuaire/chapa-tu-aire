@@ -176,7 +176,7 @@ def pagina_correo(cuerpo, titulo="SE ABRIÓ STOCK", baja=True):
             '<body style="margin:0;background:#fff;color:#06141b;'
             "font-family:Onest,'Google Sans',Roboto,'Helvetica Neue',Arial,sans-serif\">"
             '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-            'bgcolor="#11212d" style="background:#11212d linear-gradient(165deg,#6d8294,#4a5c6a 22%,#253745 62%,#11212d)"><tr><td>'
+            'bgcolor="#11212d" style="background:#11212d"><tr><td>'
             '<div style="max-width:560px;margin:auto;padding:22px 16px 24px;color:#ccd0cf">'
             '<div style="font-weight:500;font-size:12px;letter-spacing:.03em;margin-bottom:22px">'
             + (f'<img src="{URL}/icono-correo.png" width="30" height="30" alt="" style="vertical-align:middle;'

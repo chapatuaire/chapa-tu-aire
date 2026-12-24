@@ -3,8 +3,8 @@
  "short_name": "Chapa tu aire",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#253745",
- "theme_color": "#4a5c6a",
+ "background_color": "#11212d",
+ "theme_color": "#11212d",
  "icons": [
   {
    "src": "icono-180.png",

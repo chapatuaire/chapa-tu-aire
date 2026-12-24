@@ -29,19 +29,31 @@ LEER = "(patron) => {" + COMUN + r"""
   return [...vistos.values()];
 }"""
 
-# Samsung: un boton por capacidad. Al tocarlo la tarjeta se redibuja, asi que se busca de nuevo cada vez.
+# Samsung: un boton por color y otro por capacidad. Al tocarlos la tarjeta se redibuja, asi que se busca de nuevo cada vez.
 CAPACIDADES = "async (patron) => {" + COMUN + r"""
-  const cajas = () => [...new Set(enlaces(document).map(caja).filter(Boolean))];
-  const botones = c => [...c.querySelectorAll('button, [role=button], [role=radio], label')].filter(b => /\d\s*BTU/i.test(b.innerText) && !b.querySelector('button, label'));
+  const cajas = () => [...new Set(enlaces(document).map(caja).filter(Boolean))], nada = document.createElement('div');
+  const txt = b => (b.textContent || '').replace(/\b(selected|seleccionado)\b/gi, '').replace(/\s+/g, ' ').trim();
+  const todos = c => [...c.querySelectorAll('button, [role=button], [role=radio], label')].filter(b => !b.querySelector('button, label'));
+  const libre = b => !b.disabled && b.getAttribute('aria-disabled') !== 'true';
+  const botones = c => todos(c).filter(b => /\d\s*BTU/i.test(txt(b)));
+  const colores = c => todos(c).filter(b => /^(blanco|negro|gris|plata|plateado|beige|crema|azul|verde|rosa|dorado|marr[oó]n|white|black|silver|gray|grey)\b[^\d]{0,20}$/i.test(txt(b)));
+  const elegido = b => /\b(selected|seleccionado)\b/i.test(b.textContent) || b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-pressed') === 'true';
+  const tocar = async b => { b.click(); await new Promise(r => setTimeout(r, 1800)); };
   const res = [], total = cajas().length;
   for (let i = 0; i < total; i++) {
-    const n = Math.max(1, botones(cajas()[i] || document.body.cloneNode()).length);
-    for (let j = 0; j < n; j++) {
-      const b = botones(cajas()[i] || document.body.cloneNode())[j], tam = b ? (/[\d,.]+\s*BTU/i.exec(b.innerText) || [''])[0] : '';
-      if (b) { b.click(); await new Promise(r => setTimeout(r, 1800)); }
-      const c = cajas()[i]; if (!c) continue;
-      const a = enlaces(c).sort((x, y) => titulo(y).length - titulo(x).length)[0];
-      if (a && titulo(a).length >= 8) res.push({...leer(a, c), tam});
+    const cs = colores(cajas()[i] || nada).sort((x, y) => elegido(y) - elegido(x)).map(txt);
+    for (const color of cs.length ? cs : ['']) {
+      const bc = color && colores(cajas()[i] || nada).find(b => txt(b) === color);
+      if (bc && !elegido(bc)) { if (!libre(bc)) continue; await tocar(bc); }
+      const tams = botones(cajas()[i] || nada).filter(libre).map(txt);
+      for (const t of tams.length ? tams : ['']) {
+        const b = t && botones(cajas()[i] || nada).find(x => txt(x) === t && libre(x));
+        if (t && !b) continue;
+        if (b) await tocar(b);
+        const c = cajas()[i]; if (!c) continue;
+        const a = enlaces(c).sort((x, y) => titulo(y).length - titulo(x).length)[0];
+        if (a && titulo(a).length >= 8) res.push({...leer(a, c), tam: (/[\d,.]+\s*BTU/i.exec(t) || [''])[0]});
+      }
     }
   }
   return res;

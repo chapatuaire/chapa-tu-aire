@@ -16,7 +16,7 @@ header{position:relative;z-index:1;display:flex;align-items:center;gap:10px;heig
 main:has(#v-entrar:not([hidden])) header{visibility:hidden}
 .hero{margin:calc(-64px - var(--st)) calc(50% - 50vw) 0;padding:calc(76px + var(--st)) 20px 32px;color:#fff;background:linear-gradient(165deg,#6d8294,#4a5c6a 22%,#253745 62%,#11212d);text-align:center}
 .hero p{margin:0;color:#ccd0cf;font-size:.85rem}
-.btn{display:block;width:100%;min-height:50px;padding:10px 20px;border-radius:99px;background:var(--t);color:#fff;font-weight:500}.btn:disabled{opacity:.45}
+.btn{display:block;width:100%;min-height:50px;padding:10px 20px;border-radius:99px;background:var(--t);color:#fff;font-weight:500}a.btn{display:grid;place-items:center;text-decoration:none}.btn:disabled{opacity:.45}
 .btn.c{background:var(--b);color:var(--t)}.txt{color:var(--s);min-height:44px;text-decoration:underline;text-decoration-color:var(--i);text-underline-offset:4px}
 .in{font-size:1rem;width:100%;min-height:50px;padding:10px 16px;border:1px solid transparent;border-radius:14px;background:var(--f)}.in:focus{border-color:var(--d);outline:0}.in::placeholder{color:var(--s);opacity:1}
 label.l{display:grid;gap:6px;font-size:.82rem;color:var(--s)}label.l .in{font-size:1rem;color:var(--t)}form.v{display:grid;gap:16px}
@@ -56,13 +56,17 @@ nav{position:absolute;inset:22px max(32px,calc(50vw - 378px)) auto auto;padding:
 <div id="msg" role="status" hidden></div>
 
 <section id="v-panel"><div class="hero"><p>Con stock ahora</p><h1><span id="num">–</span> <span id="nc">aires</span></h1><p id="info">Cargando…</p>
-<div class="acc"><button id="abrir"><i></i>Filtros<span id="nmas"></span></button><button id="compartir"><i></i>Compartir</button></div></div>
+<div class="acc"><button id="abrir"><i></i>Filtros<span id="nmas"></span></button><button id="avisar"><i></i>Avisarme</button><button id="compartir"><i></i>Compartir</button></div></div>
 <input class="in" id="q" type="search" placeholder="Busca un modelo" aria-label="Busca un modelo">
 <div class="chips" id="chips"></div><p class="s" id="cuantos"></p>
 <ul id="l"></ul>
-<p class="s" id="pie">¿Quieres un correo cuando se abra stock? Pídeselo a quien te pasó este link. El stock puede acabarse en minutos y el precio final lo pone la tienda.</p></section>
+<p class="s" id="pie">El stock puede acabarse en minutos y el precio final lo pone la tienda.</p></section>
 
 </main>
+<dialog id="alta" aria-labelledby="at"><h2 id="at">Recibe un correo cuando haya stock</h2><p>Te avisaremos de: <b id="que"></b>. <span class="s" id="tip"></span></p>
+<p class="s">Se abrirá un correo ya escrito. Solo dale a Enviar y en unos 15 minutos te confirmamos.</p>
+<a class="btn" id="porcorreo">Abrir mi correo</a><a class="btn c" id="porgmail" target="_blank" rel="noopener" style="margin-top:10px">Usar Gmail en la web</a>
+<p class="s" style="margin:16px 0 0">¿No se abre? Escribe a <b id="dir"></b> con el asunto: <b id="asu"></b></p><button class="txt" id="cerraralta">Cerrar</button></dialog>
 <dialog id="hoja" aria-labelledby="ht"><h2 id="ht">Filtros</h2><div class="g">
 <label class="l">Marca<select class="in" id="marca"><option value="">Todas</option></select></label><label class="l">BTU<select class="in" id="btu"><option value="">Todos</option></select></label>
 <label class="l">Tecnología<select class="in" id="tecnologia"><option value="">Todas</option></select></label><label class="l">Tipo<select class="in" id="formato"><option value="">Todos</option></select></label>
@@ -94,7 +98,11 @@ function pinta(){const n=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').to
   const es=el('div',null,'es');es.append(el('span',(!o.disponible?'Agotado':o.cantidad&&o.cantidad<=10?(o.cantidad==1?'Queda 1':'Quedan '+o.cantidad):'Hay')+' en '+o.tienda,o.disponible?'s ok':'s'),el('span','Desde el '+f(o.cambio),'s cu'));
   li.append(fo,a,el('div',corto?modelo(o):[o.tecnologia,o.funcion].filter(Boolean).join(', '),'s mo'),es,el('b',o.precio?sol(o.precio):'Sin precio'));return li}))}
 function modelo(o){const x=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return o.producto.replace(/aire acondicionado/i,'').replace(new RegExp('(^|\\s)'+x(o.marca)+'(?=[\\s,]|$)','i'),' ').replace(/\d{1,2}[.,\s]?000\s*btu(\/hr?)?|\d{1,2}\s*k\s*btu/i,'').replace(/\s+([,.])/g,'$1').replace(/([,.])(\s*[,.])+/g,'$1').replace(/\s+/g,' ').replace(/^[\s,.\-–]+|[\s,.\-–]+$/g,'')}
-for(const[i,d]of[['abrir','M4 7h16M7 12h10M10 17h4'],['compartir','M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5']])$(i).firstChild.append(dibujo(d));
+for(const[i,d]of[['abrir','M4 7h16M7 12h10M10 17h4'],['avisar','M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0'],['compartir','M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5']])$(i).firstChild.append(dibujo(d));
+const C='__CORREO__';$('avisar').onclick=()=>{const k=['marca','btu','tecnologia','formato','funcion','tienda','max'].filter(i=>$(i).value),asunto='Alertas'+(k.length?': '+k.map(i=>i+'='+$(i).value).join('; '):''),cuerpo='Dale a Enviar y listo. Te confirmamos en unos 15 minutos.',q=encodeURIComponent;
+ $('que').textContent=k.length?k.map(i=>i=='max'?'hasta S/ '+miles(+$(i).value):i=='btu'?miles(+$(i).value)+' BTU':$(i).value).join(', '):'cualquier aire acondicionado';$('tip').textContent=k.length?'':'Si buscas algo puntual, elige antes tus filtros.';
+ $('porcorreo').href=`mailto:${C}?subject=${q(asunto)}&body=${q(cuerpo)}`;$('porgmail').href=`https://mail.google.com/mail/?view=cm&fs=1&to=${q(C)}&su=${q(asunto)}&body=${q(cuerpo)}`;$('dir').textContent=C;$('asu').textContent=asunto;$('alta').showModal()};
+$('cerraralta').onclick=()=>$('alta').close();$('alta').onclick=e=>{if(e.target==$('alta'))$('alta').close()};
 $('compartir').onclick=async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:'Chapa tu aire',url:u});else{await navigator.clipboard.writeText(u);msg('Link copiado.')}}catch(e){if(e.name!='AbortError')msg('Copia el link desde la barra de tu navegador.')}};
 $('abrir').onclick=()=>$('hoja').showModal();$('cerrar').onclick=()=>$('hoja').close();$('hoja').onclick=e=>{if(e.target==$('hoja'))$('hoja').close()};$('limpiar').onclick=()=>{for(const i of F)$(i).value='';pinta()};
 [...F,'orden'].forEach(i=>$(i).addEventListener('input',pinta));cargar();setInterval(cargar,120000);

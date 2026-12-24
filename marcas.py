@@ -6,11 +6,16 @@ COMPRA = re.compile(r"comprar ahora|^\s*comprar\s*$|(agregar|añadir) al carr", 
 SIN = re.compile(r"alerta de existencias|notificarme|no está disponible|agotado|sin stock", re.I)
 
 LEER = r"""(patron) => {
-  const re = new RegExp(patron), vistos = new Map();
+  const re = new RegExp(patron), vistos = new Map(), limpio = a => a.href.split(/[?#]/)[0];
+  const urls = c => new Set([...c.querySelectorAll('a[href]')].map(limpio).filter(u => re.test(u))).size;
+  // La tarjeta: su <li>, o el bloque mas grande que habla de un solo producto.
+  const caja = a => { let c = a.closest('li'); if (c) return c; c = a;
+    while (c.parentElement && c.parentElement !== document.body && urls(c.parentElement) <= 1 && c.parentElement.innerText.length < 3000) c = c.parentElement;
+    c.setAttribute('data-caja', ''); return c === a ? null : c; };
   for (const a of document.querySelectorAll('a[href]')) {
     const url = a.href.split(/[?#]/)[0], nombre = a.innerText.trim().replace(/\s+/g, ' ');
-    const li = a.closest('li');
-    if (a.hash || !re.test(url) || nombre.length < 8 || !li) continue;
+    if (a.hash || !re.test(url) || nombre.length < 8) continue;
+    const li = caja(a); if (!li) continue;
     if (vistos.has(url) && vistos.get(url).nombre.length >= nombre.length) continue;
     let texto = li.innerText;
     for (const d of li.querySelectorAll('del, s')) if (d.innerText.trim()) texto = texto.replace(d.innerText.trim(), '');
@@ -44,7 +49,10 @@ def leer(navegador, sitio):
             r = pag.goto(url, timeout=60000, wait_until="domcontentloaded")
             if r and r.status >= 400:
                 raise RuntimeError(f"HTTP {r.status}")
-            pag.wait_for_function("/S\\/\\s?\\d/.test(document.body.innerText)", timeout=30000)
+            pag.wait_for_function("v => /S\\/\\s?\\d/.test(document.body.innerText) || v && new RegExp(v, 'i').test(document.body.innerText)",
+                                  arg=sitio.get("vacio", ""), timeout=30000)
+            if sitio.get("vacio") and re.search(sitio["vacio"], pag.inner_text("body"), re.I):
+                continue                        # la marca no publica ninguno ahora
             pag.wait_for_timeout(sitio.get("espera_ms", 4000))
             for _ in range(12):                 # baja la pagina para que carguen las fotos
                 pag.mouse.wheel(0, 900)
@@ -70,7 +78,7 @@ def leer(navegador, sitio):
 
 def capacidades(pag, sitio, cartas):
     res = {}
-    lis = pag.locator("li").filter(has=pag.locator("a[href*='/air-conditioners/']")) \
+    lis = pag.locator("li, [data-caja]").filter(has=pag.locator("a[href*='/air-conditioners/']")) \
              .filter(has=pag.get_by_role("button", name=re.compile(r"\d\s*BTU", re.I)))
     for i in range(lis.count()):
         li = lis.nth(i)

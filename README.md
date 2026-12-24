@@ -19,6 +19,11 @@ Filtros opcionales en `DESTINATARIOS`, separados por punto y coma:
 Se puede filtrar por `marca`, `btu`, `tecnologia`, `formato`, `funcion`, `tienda` y `max` (precio).
 GitHub no muestra un secreto guardado: al cambiar la lista se escribe completa, así que conviene tener una copia en privado.
 
+## Registro de personas
+En la página, "Avisarme" abre un correo ya escrito al Gmail del proyecto con el asunto `Alertas: ...`. En la siguiente
+revisión se agrega sola y recibe su confirmación. Para salir escribe `Baja`. La lista es el propio buzón: no borres esos
+correos. `DESTINATARIOS` queda para quienes quieras agregar tú.
+
 ## Bueno saber
 - El código, los registros y la página son públicos. Los correos y la clave solo van en los secretos.
 - GitHub puede retrasar o saltarse alguna revisión.

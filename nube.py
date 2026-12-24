@@ -1,12 +1,16 @@
 """Una revision en GitHub Actions: lee las tiendas, manda correos y deja la pagina lista en publico/.
 
-DESTINATARIOS: una persona por linea. Los filtros son opcionales:
+Registro: la gente escribe al Gmail del proyecto con el asunto "Alertas" (o "Alertas: marca=LG; btu=12000")
+y sale con "Baja". El buzon es la unica lista: no se guarda ningun correo en el repositorio.
+
+DESTINATARIOS: fijos, una persona por linea. Los filtros son opcionales:
     yo@gmail.com
     ana@gmail.com; marca=LG,Samsung; btu=12000,18000; tecnologia=Inverter; max=3000
 Los registros de GitHub son publicos: aqui nunca se imprime un correo.
 """
-import os, re, shutil, smtplib, sys, time
+import email, email.policy, imaplib, os, re, shutil, smtplib, sys, time
 from email.message import EmailMessage
+from email.utils import parseaddr
 from html import escape
 from pathlib import Path
 
@@ -15,31 +19,123 @@ from tracker import normal
 
 URL = os.getenv("PAGINA", "").rstrip("/")
 FILTROS = {"marca", "btu", "tecnologia", "formato", "funcion", "tienda", "max"}
+YO = os.getenv("SMTP_USER", "").strip().lower()
+CLAVE = re.sub(r"\s", "", os.getenv("SMTP_PASS", ""))
+BAJA = f"mailto:{YO}?subject=Baja"
+MAX_SUSCRITOS, HECHO = 80, "Procesado"
+CORREO = r"[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+"
+
+
+def leer_filtros(partes):
+    """["marca=LG,Samsung", "max=3000"] -> (filtros, hubo_error)"""
+    filtros, mal = {}, False
+    for x in filter(None, (p.strip() for p in partes)):
+        k, _, v = x.partition("=")
+        k = normal(k.strip())
+        if k in ("btu", "max"):
+            v = re.sub(r"(?<=\d)[.,](?=\d{3}\b)", "", v)      # 12,000 es un solo numero
+        valores = [normal(y.strip()) for y in v.split(",") if y.strip()]
+        if k in ("btu", "max"):
+            valores = [re.sub(r"\D", "", y) for y in valores]
+        if k not in FILTROS or not valores or not all(valores):
+            mal = True
+        else:
+            filtros[k] = valores
+    return filtros, mal
 
 
 def destinatarios(texto):
-    res = []
+    res = {}
     for n, l in enumerate(texto.splitlines(), 1):
         if not l.strip():
             continue
-        correo, *resto = [x.strip() for x in l.split(";")]
-        filtros, mal = {}, not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", correo)
-        for x in filter(None, resto):
-            k, _, v = x.partition("=")
-            k = normal(k.strip())
-            if k in ("btu", "max"):
-                v = re.sub(r"(?<=\d)[.,](?=\d{3}\b)", "", v)      # 12,000 es un solo numero
-            valores = [normal(y.strip()) for y in v.split(",") if y.strip()]
-            if k in ("btu", "max"):
-                valores = [re.sub(r"\D", "", y) for y in valores]
-            if k not in FILTROS or not all(valores) or not valores:
-                mal = True
-            filtros[k] = valores
-        if mal:
+        correo, *resto = l.split(";")
+        filtros, mal = leer_filtros(resto)
+        if mal or not re.fullmatch(CORREO, correo.strip()):
             print(f"::warning::DESTINATARIOS: la linea {n} esta mal escrita y se ignora")
         else:
-            res.append((correo, filtros))
+            res[correo.strip().lower()] = filtros
     return res
+
+
+def autentico(m, correo):
+    """Gmail anota arriba del todo si el remitente es quien dice ser."""
+    r = str(m.get("Authentication-Results") or "").lower()
+    dominio = re.escape(correo.split("@")[1])
+    return r.strip().startswith("mx.google.com") and (
+        "dmarc=pass" in r or bool(re.search(r"dkim=pass header\.i=@" + dominio + r"\b", r)))
+
+
+def pedidos():
+    """Lee el buzon. Devuelve [(uid, correo, filtros o None si es baja, ya_atendido)] del mas viejo al mas nuevo."""
+    res = []
+    with imaplib.IMAP4_SSL("imap.gmail.com", timeout=40) as c:
+        c.login(YO, CLAVE)
+        c.create(HECHO)
+        todos = next((l.decode() for l in c.list()[1] if l and b"\\All" in l), None)
+        c.select(re.search(r'("[^"]*"|\S+)$', todos).group(1) if todos else "INBOX")
+        uids = c.uid("SEARCH", "X-GM-RAW", '"subject:(alertas OR baja) -in:sent newer_than:400d"')[1][0].split()
+        for u in uids[-1000:]:
+            d = c.uid("FETCH", u, "(X-GM-LABELS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT AUTO-SUBMITTED AUTHENTICATION-RESULTS)])")[1]
+            if not d or not isinstance(d[0], tuple):
+                continue
+            m = email.message_from_bytes(d[0][1], policy=email.policy.default)
+            correo = parseaddr(str(m["From"] or ""))[1].strip().lower()
+            asunto = " ".join(str(m["Subject"] or "").split())
+            p = re.fullmatch(r"(alertas|baja)\s*(?::\s*(.*?))?\s*\.?", asunto, re.I)
+            if (not p or correo == YO or not re.fullmatch(CORREO, correo) or not autentico(m, correo)
+                    or str(m["Auto-Submitted"] or "no").lower() != "no" or re.match(r"(no-?reply|mailer-daemon)", correo)):
+                continue
+            filtros = None if p.group(1).lower() == "baja" else leer_filtros((p.group(2) or "").split(";"))[0]
+            res.append((u, correo, filtros, HECHO.encode() in d[0][0]))
+    return res
+
+
+def marcar(uids):
+    with imaplib.IMAP4_SSL("imap.gmail.com", timeout=40) as c:
+        c.login(YO, CLAVE)
+        todos = next((l.decode() for l in c.list()[1] if l and b"\\All" in l), None)
+        c.select(re.search(r'("[^"]*"|\S+)$', todos).group(1) if todos else "INBOX")
+        for u in uids:
+            c.uid("STORE", u, "+X-GM-LABELS", f"({HECHO})")
+
+
+def lista():
+    """Fijos + registrados - bajas. Tambien devuelve lo que falta confirmar."""
+    gente, nuevos = destinatarios(os.getenv("DESTINATARIOS", "")), {}
+    fijos = len(gente)
+    for u, correo, filtros, hecho in pedidos():
+        if filtros is None:
+            gente.pop(correo, None)
+        elif correo in gente or len(gente) < fijos + MAX_SUSCRITOS:
+            gente[correo] = filtros
+        else:
+            print("::warning::se lleno el cupo de registrados")
+            continue
+        if not hecho:
+            nuevos.setdefault(correo, []).append(u)
+    return gente, nuevos
+
+
+def resumen(f):
+    if not f:
+        return "cualquier aire acondicionado"
+    return ", ".join(f"hasta S/ {int(v[0]):,}" if k == "max" else " o ".join(
+        f"{int(y):,} BTU" if k == "btu" else y.upper() if len(y) <= 3 else y.capitalize() for y in v) for k, v in f.items())
+
+
+def confirmacion(f, hay):
+    if f is None:
+        t = "Ya no te enviaremos alertas. Si cambias de idea, regístrate otra vez desde la página."
+        return "CHAPA TU AIRE: ya no recibirás alertas", f"{t}\n{URL}", pagina_correo(
+            f'<p style="padding:20px 0;margin:0;font-size:14px">{t}</p>', "LISTO, TE DIMOS DE BAJA", baja=False)
+    ahora = [x for x in hay if coincide(f, x[1])][:10]
+    t = f"Te escribimos apenas se abra stock o baje de precio: {resumen(f)}."
+    t2 = "Esto es lo que hay ahora:" if ahora else "Ahora mismo no hay ninguno con stock."
+    return "CHAPA TU AIRE: tus alertas están activas", f"{t}\n{t2}\n\n" + "\n\n".join(
+        f"{o['producto']}\n{o['tienda']}, S/ {o['precio']:,.2f}\n{o['url']}" for _, o, _ in ahora), pagina_correo(
+        f'<p style="padding:20px 0 0;margin:0;font-size:14px;line-height:1.5">{escape(t)}<br>{t2}</p>'
+        + "".join(tarjeta(*x) for x in ahora), "TUS ALERTAS ESTÁN ACTIVAS")
 
 
 def coincide(f, o):
@@ -72,7 +168,7 @@ def tarjeta(tipo, o, antes):
             f'font-weight:500;font-size:14px;padding:10px 20px;border-radius:99px;white-space:nowrap">Ver en {e(o["tienda"])}</a></td></tr></table>')
 
 
-def pagina_correo(cuerpo, titulo="SE ABRIÓ STOCK"):
+def pagina_correo(cuerpo, titulo="SE ABRIÓ STOCK", baja=True):
     return ('<!DOCTYPE html><html lang="es"><head><meta name="viewport" content="width=device-width"><style>'
             f'@font-face{{font-family:Onest;src:url({URL}/onest.woff2) format("woff2");font-weight:100 900}}'
             # Gmail no carga letras propias: usa la primera de la lista que tenga.
@@ -88,8 +184,9 @@ def pagina_correo(cuerpo, titulo="SE ABRIÓ STOCK"):
             f'<h1 style="font-size:22px;line-height:1.2;font-weight:600;margin:0;color:#fff">{titulo}</h1></div></td></tr></table>'
             '<div style="max-width:560px;margin:auto;padding:0 16px 24px">'
             f'{cuerpo}<p style="color:#4a5c6a;font-size:11px;line-height:1.6;padding-top:16px;margin:0">El stock puede acabarse en minutos y el precio final lo '
-            f'pone la tienda.<br><a href="{URL}" style="color:#4a5c6a">Ver todo el stock</a> · '
-            'Para dejar de recibirlos, responde este correo.</p></div></body></html>')
+            f'pone la tienda.<br><a href="{URL}" style="color:#4a5c6a">Ver todo el stock</a>'
+            + (f' · <a href="{BAJA}" style="color:#4a5c6a">Dejar de recibirlos</a>' if baja else "")
+            + '</p></div></body></html>')
 
 
 def mensaje(suyos):
@@ -106,18 +203,18 @@ def mensaje(suyos):
 
 def enviar(cola):
     """Manda cada correo por separado. Devuelve cuantos salieron."""
-    usuario, clave = os.getenv("SMTP_USER", "").strip(), re.sub(r"\s", "", os.getenv("SMTP_PASS", ""))
-    if not (usuario and clave):
+    if not (YO and CLAVE):
         raise RuntimeError("faltan los secretos SMTP_USER y SMTP_PASS")
     salieron = 0
     with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as s:
         s.starttls()
-        s.login(usuario, clave)
-        for para, (asunto, texto, html) in cola:
+        s.login(YO, CLAVE)
+        while cola:
+            para, (asunto, texto, html) = cola[0]
             m = EmailMessage()
-            m["From"], m["To"], m["Subject"] = f"CHAPA TU AIRE <{usuario}>", para, asunto
-            m["List-Unsubscribe"] = f"<mailto:{usuario}?subject=Baja>"
-            m.set_content(texto + f"\n\n---\nVer todo el stock: {URL}\nPara dejar de recibirlos, responde este correo.")
+            m["From"], m["To"], m["Subject"] = f"CHAPA TU AIRE <{YO}>", para, asunto
+            m["List-Unsubscribe"], m["Auto-Submitted"] = f"<{BAJA}>", "auto-generated"
+            m.set_content(texto + f"\n\n---\nVer todo el stock: {URL}\nPara dejar de recibirlos, escribe a {YO} con el asunto: Baja")
             m.add_alternative(html, subtype="html")
             try:
                 s.send_message(m)
@@ -126,14 +223,16 @@ def enviar(cola):
                 print(f"::warning::un correo no salio (codigo {e.smtp_code})")
             except smtplib.SMTPRecipientsRefused:
                 print("::warning::Gmail rechazo una direccion")
+            cola.pop(0)                         # si se corta la conexion, el reintento sigue desde aqui
     return salieron
 
 
 def con_reintentos(cola):
     """Si Gmail falla del todo, corta la corrida: el estado no se guarda y la siguiente vuelve a avisar."""
+    total = len(cola)
     for intento in range(3):
         try:
-            print(f"{enviar(cola)} de {len(cola)} correos enviados")
+            print(f"{enviar(cola)} de {total} correos enviados")
             return
         except smtplib.SMTPAuthenticationError:
             sys.exit("::error::Gmail rechazo la clave. Revisa SMTP_USER y SMTP_PASS")
@@ -148,32 +247,50 @@ def con_reintentos(cola):
 
 def main():
     primera = not tracker.DATOS.exists()
-    gente = destinatarios(os.getenv("DESTINATARIOS", ""))
-    if not gente:
-        print("::warning::DESTINATARIOS esta vacio: nadie recibira correos")
     avisos = [a for a in tracker.revisar() if a[0] == "stock" or a[1]["precio"] <= a[2] * 0.95]
     d = tracker.cargar()
     for t, est in d["tiendas"].items():
         if est != "ok":
             print(f"::warning::{t}: {est}")
+    hay = sorted((("stock", o, None) for o in d["ofertas"].values() if o["disponible"]), key=lambda x: x[1]["precio"])
+    for intento in range(3):
+        try:
+            gente, nuevos = lista()
+            break
+        except (OSError, imaplib.IMAP4.error) as e:
+            print("buzon:", type(e).__name__)
+            time.sleep(10)
+    else:
+        if avisos:                              # sin la lista completa no se avisa: lo repite la siguiente corrida
+            sys.exit("::error::no se pudo leer el buzon")
+        print("::warning::no se pudo leer el buzon")
+        gente, nuevos = destinatarios(os.getenv("DESTINATARIOS", "")), {}
+    print(f"{len(gente)} personas en la lista, {len(nuevos)} por confirmar")
     cola = []
-    for para, f in gente:
+    for para, f in gente.items():
         suyos = [a for a in avisos if coincide(f, a[1])]
         if suyos:
             cola.append((para, mensaje(suyos)))
     if gente and (primera or os.getenv("PRUEBA") == "si"):
-        hay = [("stock", o, None) for o in d["ofertas"].values() if o["disponible"]]
-        hay.sort(key=lambda x: x[1]["precio"])
         asunto = f"CHAPA TU AIRE está en vivo: {len(hay)} con stock ahora"
-        cola.append((gente[0][0], (asunto, f"Tu página: {URL}\n\n" + "\n\n".join(
+        cola.append((next(iter(gente)), (asunto, f"Tu página: {URL}\n\n" + "\n\n".join(
             f"{o['producto']}\n{o['tienda']}, S/ {o['precio']:,.2f}\n{o['url']}" for _, o, _ in hay[:20]),
             pagina_correo("".join(tarjeta(*x) for x in hay[:20]) or '<p style="padding:20px 0;margin:0">Ninguna tienda tiene stock propio ahora.</p>',
                           "YA ESTÁ EN VIVO"))))
+    atender = list(nuevos.items())[:30]
+    cola += [(c, confirmacion(gente.get(c), hay)) for c, _ in atender]
     if cola:
         con_reintentos(cola)
+    if atender:
+        try:
+            marcar([u for _, us in atender for u in us])
+        except (OSError, imaplib.IMAP4.error) as e:
+            print("::warning::no se pudo marcar el buzon:", type(e).__name__)
     pub = Path("publico")
     shutil.rmtree(pub, ignore_errors=True)
     shutil.copytree("web", pub)
+    p = pub / "index.html"
+    p.write_text(p.read_text("utf-8").replace("__CORREO__", YO), "utf-8")
     shutil.copy(tracker.DATOS, pub / "datos.json")
 
 

@@ -51,6 +51,12 @@ def leer(navegador, sitio):
                 pag.wait_for_timeout(250)
             cartas = pag.evaluate(LEER, sitio["enlace"])
             if not cartas:
+                print("  diagnóstico:", pag.url, "|", pag.title()[:80], "|", pag.evaluate("""p => {
+                    const r = new RegExp(p), a = [...document.querySelectorAll('a[href]')].filter(x => r.test(x.href.split(/[?#]/)[0]));
+                    return JSON.stringify({links: a.length, enLi: a.filter(x => x.closest('li')).length,
+                      ej: a.slice(0, 3).map(x => [x.href, x.innerText.trim().slice(0, 40), x.closest('li') ? 'li' : x.parentElement.className.slice(0, 60)]),
+                      otros: [...document.querySelectorAll('a[href]')].map(x => x.href).filter(h => /aire|air-cond/.test(h)).slice(0, 8)})}""",
+                    sitio["enlace"]))
                 raise RuntimeError("sin productos: cambió la página")
             for c in cartas:
                 res[c["url"]] = ficha(c)

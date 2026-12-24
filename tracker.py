@@ -71,7 +71,7 @@ def buscar(base, b):
     salida = []
     for p in range(MAX_PAGINAS):
         q = urllib.parse.urlencode({"ft": b["texto"], "_from": p * POR_PAGINA,
-                                    "_to": (p + 1) * POR_PAGINA - 1})
+                                    "_to": (p + 1) * POR_PAGINA - 1}, quote_via=urllib.parse.quote)
         lote = pedir(f"{base}/api/catalog_system/pub/products/search?{q}")
         salida += lote
         time.sleep(PAUSA)

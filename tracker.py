@@ -48,8 +48,58 @@ def rasgos(texto):
 
 
 def marca(x):
-    x = " ".join((x or "").split())
+    x = re.sub(r"\s+per[uú]$", "", " ".join((x or "").split()), flags=re.I)    # "Rheem Peru" es Rheem
     return x.upper() if len(x) <= 3 else x.title()
+
+
+def codigo(texto):
+    """Codigo de modelo del fabricante: mezcla letras y numeros (LP1419IVSM, KMS-12K). "" si no hay."""
+    t = re.sub(r"[\d.,]*\d\s*k?\s*btu\w*(/hr?)?", " ", normal(texto))
+    for x in re.findall(r"[a-z0-9][a-z0-9\-]*", t):
+        x = x.replace("-", "")
+        if (len(x) >= 5 and re.search(r"[a-z]", x) and re.search(r"\d", x)
+                and not re.match(r"r(22|32|290|410)|\d+(v|w|m2|hz|en1|kw|db)?$", x)):
+            return x
+    return ""
+
+
+def agrupar(ofertas):
+    """Pone en "grupo" la misma clave a un mismo equipo, este en la tienda que este.
+
+    Manda el codigo de modelo (nombre, ficha o link). Sin codigo, junta los nombres con las mismas palabras.
+    """
+    sobra = {"aire", "acondicionado", "de", "del", "con", "en", "y", "peru", "blanco", "btu", "h", "hr"}
+    grupos, cods, nombres = {}, {}, {}
+    for k, o in ofertas.items():
+        cod = codigo(o["producto"]) or codigo(o.get("modelo"))
+        if not cod and "samsung.com" in o["url"]:
+            cod = codigo(o["url"].rstrip("/").rsplit("-", 2)[-2])
+        n = re.sub(r"(\d)[.,\s](000)(?!\d)", r"\1\2", normal(o["producto"]))
+        n = re.sub(r"\b(\d{1,2})\s*k(?=\s*btu|\b)", r"\g<1>000 ", n)
+        n = re.sub(r"(\d)(btu)", r"\1 \2", n)
+        palabras = sorted({w for w in re.findall(r"[a-z0-9]+", n)} - sobra | set(normal(o["marca"]).split()))
+        nombres.setdefault(" ".join(palabras), []).append((k, cod))
+    for nombre, ks in nombres.items():
+        suyos = {c for _, c in ks if c}
+        for k, cod in ks:                      # mismo nombre que otro que si trae codigo: usa ese codigo
+            cod = cod or (next(iter(suyos)) if len(suyos) == 1 else "")
+            (cods if cod else grupos).setdefault(cod or nombre, []).append(k)
+    # Un codigo escrito mas largo en otra tienda (3120SOLAIR013 y SOLAIR013) es el mismo equipo.
+    for cod in sorted(cods, key=len):
+        largo = next((c for c in cods if len(c) > len(cod) >= 8 and (c.startswith(cod) or c.endswith(cod))), None)
+        if largo:
+            cods[largo] += cods.pop(cod)
+    for cod, ks in cods.items():
+        caps = {ofertas[k]["btu"] for k in ks} - {None}
+        for k in ks:                           # si el codigo se repite en dos capacidades, son equipos distintos
+            grupos.setdefault(f"{cod} {ofertas[k]['btu'] or ''}" if len(caps) > 1 else cod, []).append(k)
+    for g, ks in grupos.items():
+        for campo in ("btu", "formato", "tecnologia", "funcion"):
+            dato = next((ofertas[k][campo] for k in ks if ofertas[k].get(campo)), None)
+            for k in ks:                       # lo que una tienda no dice, lo completa otra
+                ofertas[k][campo] = ofertas[k].get(campo) or dato
+        for k in ks:
+            ofertas[k]["grupo"] = hashlib.sha1(g.encode()).hexdigest()[:10]
 
 
 def es_del_rubro(p, b):
@@ -113,6 +163,7 @@ def ofertas(tienda, b, productos, solo_tienda=True):
                     "producto": p["productName"], "marca": marca(p.get("brand")),
                     **rasgos(f"{p['productName']} {item.get('name') or ''} {fichas}"),
                     "vendedor": s["sellerName"], "url": p["link"], "foto": foto(item),
+                    "modelo": str((p.get("Modelo") or [""])[0])[:60],
                     "btu": btu(p["productName"]) or btu(item.get("name"))
                     or (int(cap) if 5 <= len(cap) + 1 <= 6 and int(cap) >= 5000 else None),
                     "precio": precio, "cantidad": cant,
@@ -210,6 +261,7 @@ def cargar():
 
 def guardar(datos):
     DATOS.parent.mkdir(parents=True, exist_ok=True)
+    agrupar(datos["ofertas"])
     for k, o in datos["ofertas"].items():
         o["id"] = hashlib.sha1(k.encode()).hexdigest()[:12]
     tmp = DATOS.with_suffix(".tmp")
@@ -284,6 +336,9 @@ def revisar(enlaces=lambda: set()):
         vivos = {f"{t}|enlace:{s}" for t, s in enlaces()}
         estado = {k: o for k, o in estado.items() if not o["busqueda"].startswith("enlace:")
                   or f"{o['tienda']}|{o['busqueda']}" in vivos}
+        fuera = {b["nombre"]: b["excluir"] for b in cfg["busquedas"]}      # lo que se excluye despues, tambien sale
+        estado = {k: {**o, "marca": marca(o["marca"])} for k, o in estado.items()
+                  if not any(normal(x) in normal(o["producto"]) for x in fuera.get(o["busqueda"], []))}
         leidas = {x for x in ya | conocidas if "|enlace:" not in x or x in vivos}
         guardar({"actualizado": ahora, "tiendas": tiendas,
                  "leidas": sorted(leidas), "ofertas": estado})

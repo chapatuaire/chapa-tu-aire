@@ -134,7 +134,8 @@ def confirmacion(f, hay):
         return "CHAPA TU AIRE: ya no recibirás alertas", f"{t}\n{URL}", pagina_correo(
             f'<p style="padding:20px 0;margin:0;font-size:14px">{t}</p>', "LISTO, TE DIMOS DE BAJA", baja=False)
     ahora = [x for x in hay if coincide(f, x[1])][:10]
-    t = f"Te escribimos apenas se abra stock o baje de precio: {resumen(f)}."
+    t = (f"Te escribimos apenas se abra stock o baje de precio: {resumen(f)}." if f else
+         "Te escribimos apenas cualquier aire acondicionado tenga stock o baje de precio.")
     t2 = "Esto es lo que hay ahora:" if ahora else "Ahora mismo no hay ninguno con stock."
     return "CHAPA TU AIRE: tus alertas están activas", f"{t}\n{t2}\n\n" + "\n\n".join(
         f"{o['producto']}\n{o['tienda']}, S/ {o['precio']:,.2f}\n{o['url']}" for _, o, _ in ahora), pagina_correo(

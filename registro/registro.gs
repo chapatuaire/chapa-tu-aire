@@ -1,7 +1,9 @@
-// CHAPA TU AIRE: recibe los correos que la gente escribe en la pagina.
-// Se pega en script.google.com con la cuenta del proyecto. Solo tiene permiso para enviar correos; no lee el buzon.
+// CHAPA TU AIRE: recibe los correos que la gente escribe en la pagina y pide una revision cada 5 minutos.
+// Se pega en script.google.com con la cuenta del proyecto. Envia correos y avisa a GitHub; no lee el buzon.
+// La llave de GitHub va en Configuracion del proyecto > Propiedades del script, con el nombre GITHUB. Nunca aqui.
 const PROYECTO = 'chapatuaire@gmail.com';
 const MAXIMO_POR_DIA = 60;
+const REVISION = 'https://api.github.com/repos/chapatuaire/chapa-tu-aire/actions/workflows/stock.yml/dispatches';
 
 function doPost(e) {
   const p = (e && e.parameter) || {};
@@ -36,7 +38,24 @@ function responder(estado) {
   return ContentService.createTextOutput(JSON.stringify({ estado: estado })).setMimeType(ContentService.MimeType.JSON);
 }
 
-// Ejecuta esta una vez para dar el permiso. No envia nada.
-function permiso() {
-  Logger.log('Listo. Correos disponibles hoy: ' + MailApp.getRemainingDailyQuota());
+// Ejecuta esta una vez: da los permisos y deja programada la revision cada 5 minutos.
+function activar() {
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('revisar').timeBased().everyMinutes(5).create();
+  Logger.log('Registro listo. Correos disponibles hoy: ' + MailApp.getRemainingDailyQuota());
+  Logger.log(revisar());
+}
+
+// Le pide a GitHub una revision.
+function revisar() {
+  const llave = (PropertiesService.getScriptProperties().getProperty('GITHUB') || '').trim();
+  if (!llave) return 'Falta la propiedad GITHUB: por ahora no se piden revisiones.';
+  const r = UrlFetchApp.fetch(REVISION, {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify({ ref: 'main' }), muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + llave, Accept: 'application/vnd.github+json' }
+  });
+  const c = r.getResponseCode();
+  if (c >= 200 && c < 300) return 'Revision pedida a GitHub. Todo listo.';
+  if (c === 401 || c === 403 || c === 404) throw new Error('GitHub no acepta la llave (' + c + '). Revisa que sea del repositorio y tenga Actions: Read and write.');
+  return 'GitHub respondio ' + c + '. Se reintenta en 5 minutos.';
 }

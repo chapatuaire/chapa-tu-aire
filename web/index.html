@@ -69,6 +69,7 @@ dialog{margin:auto;border-radius:28px;padding:28px}#msg{left:auto;right:32px;top
 #intro .br{stroke-dasharray:.3 1.4;stroke-dashoffset:.3;opacity:0;animation:brisa 1.1s ease-in-out .9s both}#intro .br+.br{animation-delay:1.1s}#intro .br+.br+.br{animation-delay:1.25s}#intro span{font-size:1.05rem;font-weight:500;letter-spacing:.05em;animation:letra .5s ease-out 1.35s both}
 @keyframes baja{from{transform:translateY(-190px);opacity:0}}@keyframes sopla{1%{opacity:var(--o,1)}to{stroke-dashoffset:0;opacity:var(--o,1)}}@keyframes brisa{20%,70%{opacity:.4}to{stroke-dashoffset:-1;opacity:0}}@keyframes letra{from{opacity:0;transform:translateY(10px)}}@keyframes fuera{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#intro{animation:fuera .01s .8s forwards}#intro .eq,#intro span{animation:none}#intro .v{animation:none;stroke-dashoffset:0;opacity:var(--o,1)}#intro .br{display:none}}
+dialog h2{outline:0}
 </style></head><body>
 <div id="intro" aria-hidden="true"><svg viewBox="80 106 352 312"><defs><linearGradient id="iu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ccd0cf"/></linearGradient><linearGradient id="ih" x1="130" y1="0" x2="440" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#9ba8ab"/></linearGradient></defs><g fill="none" stroke-linecap="round"><g stroke="#ccd0cf" stroke-width="5"><path class="br" pathLength="1" d="M-60 286c120-34 190 30 310 4s190-40 330-8"/><path class="br" pathLength="1" d="M-80 348c130 30 210-26 330 0s200 24 330-6"/><path class="br" pathLength="1" d="M-40 424c110-26 180 22 290 2s180-30 320 4"/></g><g stroke="url(#ih)" stroke-width="38"><path class="v" pathLength="1" d="M112 312h214a42 42 0 1 1-40 55"/><path class="v c" pathLength="1" d="M112 378h88"/></g></g><g class="eq"><rect x="92" y="118" width="328" height="130" rx="50" fill="url(#iu)"/><path class="v r" pathLength="1" d="M142 206h228" fill="none" stroke="#11212d" stroke-width="15" stroke-linecap="round"/></g></svg><span>CHAPA TU AIRE</span></div>
 <aside id="lado"><div class="marca"><img src="icono.svg" alt="">CHAPA TU AIRE</div>
@@ -85,18 +86,18 @@ dialog{margin:auto;border-radius:28px;padding:28px}#msg{left:auto;right:32px;top
 <p class="s" id="pie"><span id="info"></span>El stock puede acabarse en minutos y el precio final lo pone la tienda. <button class="txt" data-v="donar"><i hidden></i>Apoyar el proyecto</button></p></section>
 
 </main>
-<dialog id="alta" aria-labelledby="at"><h2 id="at">Te avisamos cuando haya stock</h2>
+<dialog id="alta" aria-labelledby="at"><h2 id="at" tabindex="-1" autofocus>Te avisamos cuando haya stock</h2>
 <div id="pide"><p>Te llegará un correo apenas se abra stock de cualquier aire acondicionado.</p>
 <form id="reg" class="v" novalidate><label class="l">Tu correo<input class="in" id="correo" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="100"></label><input id="web" name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><p id="mal" role="alert" style="margin:0;color:var(--e);font-size:.85rem" hidden></p><button class="btn" id="reglisto">Avisarme</button></form>
 <div id="porcorreos"><p class="s">Se abrirá un correo ya escrito. Solo dale a Enviar.</p><a class="btn" id="porcorreo">Abrir mi correo</a><a class="btn c" id="porgmail" target="_blank" rel="noopener" style="margin-top:10px">Usar Gmail en la web</a></div></div>
 <div id="hecho" tabindex="-1" style="outline:0" hidden><p>Listo. Avisaremos a <b id="aquien" style="overflow-wrap:anywhere"></b>.</p><p class="s">En la próxima revisión te llega la confirmación. Si no la ves, mira en spam.</p></div>
 <button class="btn c" id="cerraralta" style="margin-top:10px">Cerrar</button></dialog>
 <div id="flota" role="complementary" aria-label="Apoyar el proyecto"><button class="mini" data-v="donar" aria-label="Agrandar el QR de Yape"><i hidden></i><img src="yape.png" alt="" width="104" height="104"></button><p><b>¿Te sirvió?</b><br>Es gratis, y toda ayuda es bienvenida.<br><span class="s">Toca el QR para agrandarlo.</span></p><button id="noflota" aria-label="Cerrar">×</button></div>
-<dialog id="donar" aria-labelledby="dt"><h2 id="dt">Gracias por apoyar</h2><p>Chapa tu aire es gratis. Si te ayudó, puedes yapear lo que quieras. Siempre es bienvenido.</p>
+<dialog id="donar" aria-labelledby="dt"><h2 id="dt" tabindex="-1" autofocus>Gracias por apoyar</h2><p>Chapa tu aire es gratis. Si te ayudó, puedes yapear lo que quieras. Siempre es bienvenido.</p>
 <div class="qr"><img src="yape.png" alt="Código QR de Yape para donar" width="720" height="720"></div>
 <p class="s" style="text-align:center">Escanéalo desde Yape. Si estás en el celular, guarda el QR y súbelo desde la app.</p>
 <a class="btn" href="yape.png" download="Yape Chapa tu aire.png">Guardar QR</a><button class="btn c" id="cerrardonar" style="margin-top:10px">Cerrar</button></dialog>
-<dialog id="hoja" aria-labelledby="ht"><h2 id="ht">Filtros</h2><div class="g" id="campos">
+<dialog id="hoja" aria-labelledby="ht"><h2 id="ht" tabindex="-1" autofocus>Filtros</h2><div class="g" id="campos">
 <label class="l">Marca<select class="in" id="marca"><option value="">Todas</option></select></label><label class="l">BTU<select class="in" id="btu"><option value="">Todos</option></select></label>
 <label class="l">Tecnología<select class="in" id="tecnologia"><option value="">Todas</option></select></label><label class="l">Tipo<select class="in" id="formato"><option value="">Todos</option></select></label>
 <label class="l">Función<select class="in" id="funcion"><option value="">Todas</option></select></label><label class="l">Tienda<select class="in" id="tienda"><option value="">Todas</option></select></label>
@@ -133,7 +134,7 @@ function fila({id,hay,filas,cara:o,precio}){const li=el('li',null,hay.length?'it
  const ts=new Set((hay.length?hay:filas).map(x=>x.tienda)),varios=new Set((hay.length?hay:filas).map(x=>x.precio).filter(Boolean)).size>1;fl.append(dibujo('M6 9l6 6 6-6'));
  c.append(fo,el('span',corto?`${o.marca} ${miles(o.btu)} BTU`:o.producto,'ti'),el('span',corto?modelo(o):[o.tecnologia,o.funcion].filter(Boolean).join(', '),'s mo'),el('span',(hay.length?'Hay en ':'Agotado en ')+(ts.size==1?[...ts][0]:ts.size+' tiendas'),hay.length?'s es ok':'s es'),el('b',isFinite(precio)?(varios?'Desde ':'')+sol(precio):'Sin precio'),fl);
  c.dataset.id=id;c.title=o.producto;sub.id='t'+id;c.setAttribute('aria-controls',sub.id);const abre=x=>{c.setAttribute('aria-expanded',x);sub.hidden=!x};
- abre(abiertos.get(v)??solo);c.onclick=()=>{const x=sub.hidden;abiertos.set(v,x);abre(x)};
+ abre(!!abiertos.get(v));c.onclick=()=>{const x=sub.hidden;abiertos.set(v,x);abre(x)};
  sub.append(...filas.map(x=>{const f=el('li',null,x.disponible?'si':''),a=el('a'),n=el('span');if(/^https:\/\//.test(x.url))a.href=x.url;a.target='_blank';a.rel='noopener';a.title=x.producto;
   n.append(el('span',x.tienda,'n'),el('span',!x.disponible?'Agotado':x.cantidad&&x.cantidad<=10?(x.cantidad==1?'Queda 1':'Quedan '+x.cantidad):'Con stock','e'));a.append(n,el('span',x.precio?sol(x.precio):'Sin precio','p'),dibujo('M9 6l6 6-6 6'));f.append(a);return f}));
  li.append(c,sub);return li}

@@ -10,7 +10,7 @@ Los registros de GitHub son publicos: aqui nunca se imprime un correo.
 """
 import email, email.policy, imaplib, json, os, re, shutil, smtplib, sys, time
 from email.message import EmailMessage
-from email.utils import parseaddr
+from email.utils import formatdate, make_msgid, parseaddr
 from html import escape
 from pathlib import Path
 
@@ -131,13 +131,14 @@ def resumen(f):
 def confirmacion(f, hay):
     if f is None:
         t = "Ya no te enviaremos alertas. Si cambias de idea, regístrate otra vez desde la página."
-        return "CHAPA TU AIRE: ya no recibirás alertas", f"{t}\n{URL}", pagina_correo(
+        return "Chapa tu aire: ya no recibirás alertas", f"{t}\n{URL}", pagina_correo(
             f'<p style="padding:20px 0;margin:0;font-size:14px">{t}</p>', "LISTO, TE DIMOS DE BAJA", baja=False)
     ahora = [x for x in hay if coincide(f, x[1])][:10]
     t = (f"Te escribimos apenas se abra stock o baje de precio: {resumen(f)}." if f else
          "Te escribimos apenas cualquier aire acondicionado tenga stock o baje de precio.")
+    t += (" Si este correo te llegó a spam, márcalo como «No es spam» para que los próximos entren a tu bandeja.")
     t2 = "Esto es lo que hay ahora:" if ahora else "Ahora mismo no hay ninguno con stock."
-    return "CHAPA TU AIRE: tus alertas están activas", f"{t}\n{t2}\n\n" + "\n\n".join(
+    return "Chapa tu aire: tus alertas están activas", f"{t}\n{t2}\n\n" + "\n\n".join(
         f"{o['producto']}\n{o['tienda']}, S/ {o['precio']:,.2f}\n{o['url']}" for _, o, _ in ahora), pagina_correo(
         f'<p style="padding:20px 0 0;margin:0;font-size:14px;line-height:1.5">{escape(t)}<br>{t2}</p>'
         + "".join(tarjeta(*x) for x in ahora), "TUS ALERTAS ESTÁN ACTIVAS")
@@ -175,8 +176,7 @@ def tarjeta(tipo, o, antes):
 
 def pagina_correo(cuerpo, titulo="SE ABRIÓ STOCK", baja=True):
     return ('<!DOCTYPE html><html lang="es"><head><meta name="viewport" content="width=device-width"><style>'
-            f'@font-face{{font-family:Onest;src:url({URL}/onest.woff2) format("woff2");font-weight:100 900}}'
-            # Gmail no carga letras propias: usa la primera de la lista que tenga.
+            # Sin letra remota: Gmail no la carga y suma puntos para spam. Usa la primera de la lista que tenga.
             "body,table,td,a,h1{font-family:Onest,'Google Sans',Roboto,'Helvetica Neue',Arial,sans-serif}</style></head>"
             '<body style="margin:0;background:#fff;color:#06141b;'
             "font-family:Onest,'Google Sans',Roboto,'Helvetica Neue',Arial,sans-serif\">"
@@ -217,7 +217,8 @@ def enviar(cola):
         while cola:
             para, (asunto, texto, html) = cola[0]
             m = EmailMessage()
-            m["From"], m["To"], m["Subject"] = f"CHAPA TU AIRE <{YO}>", para, asunto
+            m["From"], m["To"], m["Subject"] = f"Chapa tu aire <{YO}>", para, asunto
+            m["Reply-To"], m["Date"], m["Message-ID"] = YO, formatdate(), make_msgid(domain="gmail.com")
             m["List-Unsubscribe"], m["Auto-Submitted"] = f"<{BAJA}>", "auto-generated"
             m.set_content(texto + f"\n\n---\nVer todo el stock: {URL}\nPara dejar de recibirlos, escribe a {YO} con el asunto: Baja")
             m.add_alternative(html, subtype="html")

@@ -85,7 +85,7 @@ dialog{margin:auto;border-radius:28px;padding:28px}#msg{left:auto;right:32px;top
 <label class="l">Marca<select class="in" id="marca"><option value="">Todas</option></select></label><label class="l">BTU<select class="in" id="btu"><option value="">Todos</option></select></label>
 <label class="l">Tecnología<select class="in" id="tecnologia"><option value="">Todas</option></select></label><label class="l">Tipo<select class="in" id="formato"><option value="">Todos</option></select></label>
 <label class="l">Función<select class="in" id="funcion"><option value="">Todas</option></select></label><label class="l">Tienda<select class="in" id="tienda"><option value="">Todas</option></select></label>
-<label class="l">Precio máximo<input class="in" id="max" type="number" min="0" inputmode="numeric"></label><label class="l">Ordenar por<select class="in" id="orden"><option value="p">Menor precio</option><option value="c">Más reciente</option></select></label></div>
+<label class="l">Precio máximo<input class="in" id="max" type="number" min="0" inputmode="numeric"></label><label class="l">Ordenar por<select class="in" id="orden"><option value="p">Precio</option><option value="c">Reciente</option></select></label></div>
 <div class="dos" id="botones"><button class="btn c" id="limpiar">Limpiar</button><button class="btn" id="cerrar">Ver productos</button></div></dialog>
 <script>
 const $=i=>document.getElementById(i),R=['marca','formato','tecnologia','funcion'],F=['q','tienda','btu','max',...R];let D=[],solo=true,tm;

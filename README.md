@@ -20,9 +20,14 @@ Se puede filtrar por `marca`, `btu`, `tecnologia`, `formato`, `funcion`, `tienda
 GitHub no muestra un secreto guardado: al cambiar la lista se escribe completa, así que conviene tener una copia en privado.
 
 ## Registro de personas
-En la página, "Avisarme" abre un correo ya escrito al Gmail del proyecto con el asunto `Alertas: ...`. En la siguiente
-revisión se agrega sola y recibe su confirmación. Para salir escribe `Baja`. La lista es el propio buzón: no borres esos
-correos. `DESTINATARIOS` queda para quienes quieras agregar tú.
+La gente pone su correo en "Avisarme" y recibe avisos de cualquier aire. Lo recibe `registro/registro.gs`, un script de
+Google en la cuenta del proyecto, que manda "Registro web: ..." a su propio buzón. En la siguiente revisión se confirma.
+1. En script.google.com, con la cuenta del proyecto: pega `registro.gs`, ejecuta `permiso` una vez y autoriza.
+2. Implementar > Nueva implementación > Aplicación web. Ejecutar como: yo. Acceso: cualquier usuario.
+3. Copia el link que termina en `/exec` en `registro`, dentro de `config.json`.
+
+Sin ese link, la página pide enviar un correo con el asunto `Alertas`. Para salir se escribe `Baja`. La lista es el propio
+buzón: no borres esos correos. `DESTINATARIOS` queda para quienes quieras agregar tú.
 
 ## Bueno saber
 - El código, los registros y la página son públicos. Los correos y la clave solo van en los secretos.

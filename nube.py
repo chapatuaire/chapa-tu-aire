@@ -1,14 +1,14 @@
 """Una revision en GitHub Actions: lee las tiendas, manda correos y deja la pagina lista en publico/.
 
-Registro: la gente escribe al Gmail del proyecto con el asunto "Alertas" (o "Alertas: marca=LG; btu=12000")
-y sale con "Baja". El buzon es la unica lista: no se guarda ningun correo en el repositorio.
+Registro: la gente pone su correo en la pagina y registro/registro.gs manda "Registro web: su@correo" al Gmail del
+proyecto. Tambien vale escribirle con el asunto "Alertas". Se sale con "Baja". A todos se les avisa de cualquier aire. El buzon es la unica lista: no se guarda ningun correo en el repositorio.
 
 DESTINATARIOS: fijos, una persona por linea. Los filtros son opcionales:
     yo@gmail.com
     ana@gmail.com; marca=LG,Samsung; btu=12000,18000; tecnologia=Inverter; max=3000
 Los registros de GitHub son publicos: aqui nunca se imprime un correo.
 """
-import email, email.policy, imaplib, os, re, shutil, smtplib, sys, time
+import email, email.policy, imaplib, json, os, re, shutil, smtplib, sys, time
 from email.message import EmailMessage
 from email.utils import parseaddr
 from html import escape
@@ -67,14 +67,14 @@ def autentico(m, correo):
 
 
 def pedidos():
-    """Lee el buzon. Devuelve [(uid, correo, filtros o None si es baja, ya_atendido)] del mas viejo al mas nuevo."""
+    """Lee el buzon. Devuelve [(uid, correo, {} o None si es baja, ya_atendido)] del mas viejo al mas nuevo."""
     res = []
     with imaplib.IMAP4_SSL("imap.gmail.com", timeout=40) as c:
         c.login(YO, CLAVE)
         c.create(HECHO)
         todos = next((l.decode() for l in c.list()[1] if l and b"\\All" in l), None)
         c.select(re.search(r'("[^"]*"|\S+)$', todos).group(1) if todos else "INBOX")
-        uids = c.uid("SEARCH", "X-GM-RAW", '"subject:(alertas OR baja) -in:sent newer_than:400d"')[1][0].split()
+        uids = c.uid("SEARCH", "X-GM-RAW", '"{(subject:(alertas OR baja) -in:sent) subject:(registro web)} newer_than:400d"')[1][0].split()
         for u in uids[-1000:]:
             d = c.uid("FETCH", u, "(X-GM-LABELS BODY.PEEK[HEADER.FIELDS (FROM SUBJECT AUTO-SUBMITTED AUTHENTICATION-RESULTS)])")[1]
             if not d or not isinstance(d[0], tuple):
@@ -82,11 +82,15 @@ def pedidos():
             m = email.message_from_bytes(d[0][1], policy=email.policy.default)
             correo = parseaddr(str(m["From"] or ""))[1].strip().lower()
             asunto = " ".join(str(m["Subject"] or "").split())
+            w = re.fullmatch(r"registro web: (\S+)", asunto, re.I)
+            if w and correo == YO and re.fullmatch(CORREO, w.group(1)) and w.group(1).lower() != YO:
+                res.append((u, w.group(1).lower(), {}, HECHO.encode() in d[0][0]))
+                continue
             p = re.fullmatch(r"(alertas|baja)\s*(?::\s*(.*?))?\s*\.?", asunto, re.I)
             if (not p or correo == YO or not re.fullmatch(CORREO, correo) or not autentico(m, correo)
                     or str(m["Auto-Submitted"] or "no").lower() != "no" or re.match(r"(no-?reply|mailer-daemon)", correo)):
                 continue
-            filtros = None if p.group(1).lower() == "baja" else leer_filtros((p.group(2) or "").split(";"))[0]
+            filtros = None if p.group(1).lower() == "baja" else {}
             res.append((u, correo, filtros, HECHO.encode() in d[0][0]))
     return res
 
@@ -290,7 +294,8 @@ def main():
     shutil.rmtree(pub, ignore_errors=True)
     shutil.copytree("web", pub)
     p = pub / "index.html"
-    p.write_text(p.read_text("utf-8").replace("__CORREO__", YO).replace("__URL__", URL.rstrip("/")), "utf-8")
+    p.write_text(p.read_text("utf-8").replace("__CORREO__", YO).replace("__URL__", URL.rstrip("/"))
+                 .replace("__REGISTRO__", json.loads(tracker.CONFIG.read_text("utf-8")).get("registro", "")), "utf-8")
     shutil.copy(tracker.DATOS, pub / "datos.json")
 
 

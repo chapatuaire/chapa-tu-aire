@@ -182,6 +182,36 @@ def rasgos_ficha(datos):
                      "frio y calor" if "calor" in modo else "solo frio" if modo == "frio" else ""])
 
 
+LISTO = r"""() => [...document.querySelectorAll('button')].some(b => /^agregar( al carr(o|ito))?$/i.test((b.textContent || '').replace(/\s+/g, ' ').trim())
+    && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length)"""
+# Mensajes de la propia ficha. "Stock" suelto no sirve: siempre esta el boton "Consultar Stock".
+AGOTADO = re.compile(r"producto (est[aá] )?(agotado|sin stock)|ya no est[aá] disponible|no disponible para (la )?(venta|compra)|sin stock (online|disponible)|^\s*agotado\s*$", re.I | re.M)
+
+
+def se_puede_comprar(pag, espera=12000):
+    """True, False o None si no se pudo saber. El boton a veces tarda: se espera, y si no sale se recarga una vez."""
+    for intento in range(2):
+        try:
+            pag.wait_for_function(LISTO, timeout=espera)
+            return True
+        except Exception as e:
+            if type(e).__name__ != "TimeoutError":
+                raise
+            if AGOTADO.search(pag.inner_text("body")):
+                return False
+            if not intento:
+                pag.reload(timeout=60000, wait_until="domcontentloaded")
+    return None
+
+
+def btu_ficha(datos):
+    """Capacidad en BTU segun la ficha, para los nombres que no la dicen."""
+    v = next((v for k, v in datos.items() if plano(k).startswith("capacidad de enfriamiento")), "")
+    n = re.sub(r"(?<=\d)[.,\s](?=000\b)", "", v)
+    m = re.search(r"\b(\d{4,5})\b", n)
+    return int(m.group(1)) if m and 5000 <= int(m.group(1)) <= 60000 else None
+
+
 def leer_tienda(navegador, sitio, interesa):
     """Solo lo que vende la propia tienda. Lo agotado sale de la lista, y el tracker lo marca agotado."""
     propio, res = plano(sitio["vendedor"]), {}
@@ -225,6 +255,10 @@ def leer_tienda(navegador, sitio, interesa):
                         pag.wait_for_url(re.compile(r"/(product|articulo)/\d+"), timeout=30000, wait_until="domcontentloaded")
                     pag.wait_for_function("/vendido por/i.test(document.body.innerText)", timeout=30000)
                     pag.wait_for_timeout(sitio.get("espera_ms", 4000) // 2)
+                    hay = se_puede_comprar(pag, sitio.get("espera_boton_ms", 12000))
+                    if hay is None:
+                        print(f"  sin confirmar, queda como estaba: {nombre[:70]}")
+                    pag.wait_for_function("/vendido por/i.test(document.body.innerText)", timeout=30000)
                     f = pag.evaluate(FICHA)
                     if plano(f["vendedor"]).split(" ")[0] != propio:
                         continue
@@ -232,7 +266,7 @@ def leer_tienda(navegador, sitio, interesa):
                     p = precio_normal(c["precios"])
                     res[re.search(r"/(?:product|articulo)/(\d+)", link).group(1)] = {
                         "url": link, "nombre": nombre, "marca": c["marca"], "foto": c["foto"] or f["foto"], "precio": p,
-                        "rasgos": rasgos_ficha(f["datos"]), "disponible": bool(p and f["boton"])}
+                        "rasgos": rasgos_ficha(f["datos"]), "btu": btu_ficha(f["datos"]), "disponible": None if p and hay is None else bool(p and hay)}
                 if len(cartas) < 40:
                     break
     finally:

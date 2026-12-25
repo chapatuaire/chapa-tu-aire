@@ -198,7 +198,7 @@ def revisar_marcas(cfg, nuevas, completas, conocidas, tiendas):
                         "tienda": nombre, "busqueda": sitio["busqueda"], "producto": f["nombre"],
                         "marca": marca(f.get("marca") or sitio.get("marca")),
                         **rasgos(f"{f['nombre']} {url} {f.get('rasgos', '')}"), "vendedor": nombre, "url": url, "foto": f.get("foto", ""),
-                        "btu": btu(f["nombre"]), "precio": f["precio"], "cantidad": None,
+                        "btu": btu(f["nombre"]) or f.get("btu"), "precio": f["precio"], "cantidad": None,
                         "disponible": f["disponible"]}
                 completas.add((nombre, sitio["busqueda"]))
                 conocidas.add(f"{nombre}|{sitio['busqueda']}")
@@ -213,6 +213,8 @@ def comparar(previas, nuevas, completas, ahora):
     avisos, estado = [], dict(previas)
     for k, n in nuevas.items():
         v = previas.get(k)
+        if n["disponible"] is None:            # no se pudo confirmar: ni avisa ni lo da por agotado
+            n["disponible"] = bool(v and v["disponible"])
         n["visto"] = ahora
         n["cambio"] = v["cambio"] if v and v["disponible"] == n["disponible"] else ahora
         n["precio_min"] = min([x for x in (n["precio"], (v or {}).get("precio_min")) if x],

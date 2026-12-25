@@ -208,6 +208,15 @@ def revisar_marcas(cfg, nuevas, completas, conocidas, tiendas):
         nav.close()
 
 
+def parpadeo(v, ahora, minutos=15):
+    """Se dio por agotado hace nada y ya volvio: es una lectura fallida o un vaiven, no una reposicion."""
+    agoto = v.get("agoto", v["cambio"]) if v else ""
+    try:
+        return bool(agoto) and datetime.fromisoformat(ahora) - datetime.fromisoformat(agoto) < timedelta(minutes=minutos)
+    except ValueError:
+        return False
+
+
 def comparar(previas, nuevas, completas, ahora):
     """Actualiza el estado y devuelve los avisos (reposicion / baja de precio)."""
     avisos, estado = [], dict(previas)
@@ -217,20 +226,22 @@ def comparar(previas, nuevas, completas, ahora):
             n["disponible"] = bool(v and v["disponible"])
         n["visto"] = ahora
         n["cambio"] = v["cambio"] if v and v["disponible"] == n["disponible"] else ahora
+        n["agoto"] = "" if n["disponible"] else ahora if v and v["disponible"] else (v or {}).get("agoto", "")
         n["precio_min"] = min([x for x in (n["precio"], (v or {}).get("precio_min")) if x],
                               default=0)
         if not n["precio"] and v:
             n["precio"] = v["precio"]          # agotado: conserva el ultimo precio
         if n["disponible"]:
             if not v or not v["disponible"]:
-                avisos.append(("stock", n, None))
+                if not parpadeo(v, ahora):
+                    avisos.append(("stock", n, None))
             elif 0 < n["precio"] < v["precio"]:
                 avisos.append(("precio", n, v["precio"]))
         estado[k] = n
     # Lo que ya no aparece cuenta como agotado, solo si la busqueda se leyo entera.
     for k, v in previas.items():
         if k not in nuevas and v["disponible"] and (v["tienda"], v["busqueda"]) in completas:
-            estado[k] = {**v, "disponible": False, "cantidad": 0, "cambio": ahora}
+            estado[k] = {**v, "disponible": False, "cantidad": 0, "cambio": ahora, "agoto": ahora}
     return estado, avisos
 
 

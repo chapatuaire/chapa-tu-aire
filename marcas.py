@@ -15,9 +15,10 @@ COMUN = r"""
     return c === a ? null : c; };
   const titulo = a => a.innerText.trim().replace(/\s+/g, ' ').replace(/^m[aá]s informaci[oó]n\s*:?\s*/i, '');
   const leer = (a, li) => { let texto = li.innerText;
-    for (const d of li.querySelectorAll('del, s')) if (d.innerText.trim()) texto = texto.replace(d.innerText.trim(), '');
+    const antes = [...li.querySelectorAll('del, s')].map(d => d.innerText.trim()).filter(Boolean);
+    for (const d of antes) texto = texto.replace(d, '');
     const im = [...li.querySelectorAll('img')].map(i => i.currentSrc || i.src).find(s => /^https:/.test(s) && !/\.svg/.test(s)) || '';
-    return {url: limpio(a), nombre: titulo(a), texto, foto: im}; };
+    return {url: limpio(a), nombre: titulo(a), texto, antes: antes.join(' '), foto: im}; };
 """
 
 LEER = "(patron) => {" + COMUN + r"""
@@ -68,9 +69,19 @@ def precio(texto):
     return float(m.group(1).replace(",", "")) if m else 0
 
 
+def montos(texto):
+    return [float(x.replace(",", "")) for x in re.findall(r"s/\s*(\d[\d,]*(?:\.\d{1,2})?)", texto or "", re.I)]
+
+
+def de_lista(tachado, p):
+    """El precio tachado, si tiene sentido al lado del que se cobra."""
+    m = max(montos(tachado), default=0)
+    return m if p and p < m < p * 4 else None
+
+
 def ficha(c):
     p = precio(c["texto"])
-    return {**c, "precio": p,
+    return {**c, "precio": p, "antes": de_lista(c.get("antes"), p),
             "disponible": bool(p and COMPRA.search(c["texto"]) and not SIN.search(c["texto"]))}
 
 
@@ -144,10 +155,11 @@ TARJETAS = r"""() => {
     const tachado = h => { for (let x = h; x && x !== c; x = x.parentElement)
       if (/^(DEL|S)$/.test(x.tagName) || getComputedStyle(x).textDecorationLine.includes('line-through')) return true; return false; };
     const precios = hojas.filter(h => !tachado(h)).map(h => plano(h.textContent)).join(' ');
+    const viejo = hojas.filter(tachado).map(h => plano(h.textContent)).join(' '), cmr = !!c.querySelector('[data-cmr-price]');
     const a = c.querySelector('a[href*="/product/"],a[href*="/articulo/"]') || c.closest('a[href*="/product/"],a[href*="/articulo/"]');
     const im = [...c.querySelectorAll('img')].map(i => i.currentSrc || i.src).find(s => /^https:/.test(s) && !/\.svg/.test(s)) || '';
     e.setAttribute('data-chapa', res.length);
-    res.push({n: res.length, vendedor: plano(e.textContent).slice(4), nombre, marca, precios, foto: im, url: a ? a.href : ''});
+    res.push({n: res.length, vendedor: plano(e.textContent).slice(4), nombre, marca, precios, viejo, cmr, foto: im, url: a ? a.href : ''});
   }
   return res;
 }"""
@@ -159,7 +171,7 @@ FICHA = r"""() => {
   const boton = [...document.querySelectorAll('button')].some(b => /^agregar( al carr(o|ito))?$/i.test(plano(b.textContent))
     && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length);
   const im = [...document.querySelectorAll('figure img, article img')].map(i => i.currentSrc || i.src).find(s => /^https:/.test(s)) || '';
-  return {nombre: plano((document.querySelector('h1') || {}).textContent), vendedor: v ? plano(v[1]) : '', boton, datos, foto: im};
+  return {nombre: plano((document.querySelector('h1') || {}).textContent), vendedor: v ? plano(v[1]) : '', cmr: /cmr y ahorra/i.test(document.body.innerText), boton, datos, foto: im};
 }"""
 
 
@@ -170,8 +182,15 @@ def plano(t):
 
 def precio_normal(texto):
     """Sin tachados. Si hay dos precios, el menor es solo con tarjeta CMR: vale el otro."""
-    n = [float(x.replace(",", "")) for x in re.findall(r"s/\s*(\d[\d,]*(?:\.\d{1,2})?)", texto, re.I)]
-    return max(n, default=0)
+    return max(montos(texto), default=0)
+
+
+def promo(texto, cmr):
+    """El menor de los dos precios sin tachar. Es de la tarjeta CMR si la pagina lo dice."""
+    n = montos(texto)
+    if len(n) < 2 or not max(n) * 0.3 < min(n) < max(n):
+        return None
+    return {"precio": min(n), "tipo": "Tarjeta CMR" if cmr else "promoción de la tienda"}
 
 
 def rasgos_ficha(datos):
@@ -266,6 +285,7 @@ def leer_tienda(navegador, sitio, interesa):
                     p = precio_normal(c["precios"])
                     res[re.search(r"/(?:product|articulo)/(\d+)", link).group(1)] = {
                         "url": link, "nombre": nombre, "marca": c["marca"], "foto": c["foto"] or f["foto"], "precio": p,
+                        "antes": de_lista(c["viejo"], p), "promo": promo(c["precios"], c["cmr"] or f["cmr"]),
                         "rasgos": rasgos_ficha(f["datos"]), "btu": btu_ficha(f["datos"]), "disponible": None if p and hay is None else bool(p and hay)}
                 if len(cartas) < 40:
                     break

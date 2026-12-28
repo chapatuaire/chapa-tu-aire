@@ -39,3 +39,7 @@ Se guarda en las propiedades del script con el nombre `GITHUB`, y se ejecuta `ac
 - GitHub puede retrasar o saltarse alguna revisión.
 - Si el repositorio pasa 60 días sin actividad, GitHub pausa las revisiones. Se reactivan en Actions.
 - Tiendas y búsquedas: `config.json`.
+
+## Descuentos
+
+Cada oferta guarda `precio` (el que paga cualquiera), `antes` (el de lista, tachado) y `promo` (precio menor con condición y su tipo: Tarjeta CMR, Tarjeta Oh!, Tarjeta Cencosud). Los avisos y el orden usan siempre `precio`.

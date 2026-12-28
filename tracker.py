@@ -137,6 +137,42 @@ def es_de_terceros(p, item):
             or bool(re.search(r"marketplace|marcas aliadas|seller ?center", rotulo)))
 
 
+def campo(d, k):
+    """VTEX escribe algunas promociones con los nombres internos de .NET."""
+    return d.get(k, d.get(f"<{k}>k__BackingField"))
+
+
+def descuentos(tienda, o):
+    """(precio de lista, promo) de una oferta VTEX. promo = {"precio", "tipo"} si hay uno menor con condicion.
+
+    Solo cuenta lo que da un precio exacto por unidad: ni envio gratis, ni 3x2, ni porcentajes acumulables.
+    """
+    precio, base = o.get("Price") or 0, o.get("PriceWithoutDiscount") or o.get("Price") or 0
+    mejor = None
+    for t in o.get("PromotionTeasers") or o.get("Teasers") or []:
+        cond = campo(t, "Conditions") or {}
+        if (campo(cond, "MinimumQuantity") or 0) > 1:
+            continue
+        pide = {campo(p, "Name"): str(campo(p, "Value")) for p in campo(cond, "Parameters") or []}
+        da = {campo(p, "Name"): str(campo(p, "Value")) for p in campo(campo(t, "Effects") or {}, "Parameters") or []}
+        try:
+            p = (base - float(da["PromotionalPriceTableItemsDiscount"]) if "PromotionalPriceTableItemsDiscount" in da
+                 else float(da["MaximumUnitPriceDiscount"]) / 100)
+        except (KeyError, ValueError):
+            continue
+        nombre = campo(t, "Name") or ""
+        if re.search(r"\bOH\b", nombre, re.I) or (tienda == "Oechsle" and "210" in pide.get("PaymentMethodId", "")):
+            tipo = "Tarjeta Oh!"
+        elif re.search(r"cenco|\btc (wong|metro)\b", nombre, re.I):
+            tipo = "Tarjeta Cencosud"
+        else:
+            tipo = "tarjetas seleccionadas" if pide else "promoción de la tienda"
+        if precio * 0.3 < p < precio and (not mejor or p < mejor["precio"]):
+            mejor = {"precio": round(p, 2), "tipo": tipo}
+    lista = o.get("ListPrice") or 0
+    return (lista if lista > precio > 0 else None), mejor
+
+
 def ofertas(tienda, b, productos, solo_tienda=True):
     """Una oferta por tienda + SKU + vendedor. En VTEX el vendedor "1" es la propia tienda."""
     res = {}
@@ -158,6 +194,7 @@ def ofertas(tienda, b, productos, solo_tienda=True):
                 cant, precio = o.get("AvailableQuantity") or 0, o.get("Price") or 0
                 if solo_tienda and precio <= 0 and es_de_terceros(p, item):
                     continue                   # la tienda no lo vende: solo es la vitrina
+                lista, promo = descuentos(tienda, o)
                 res[f"{tienda}|{item['itemId']}|{s['sellerId']}"] = {
                     "tienda": tienda, "busqueda": b["nombre"],
                     "producto": p["productName"], "marca": marca(p.get("brand")),
@@ -166,7 +203,7 @@ def ofertas(tienda, b, productos, solo_tienda=True):
                     "modelo": str((p.get("Modelo") or [""])[0])[:60],
                     "btu": btu(p["productName"]) or btu(item.get("name"))
                     or (int(cap) if 5 <= len(cap) + 1 <= 6 and int(cap) >= 5000 else None),
-                    "precio": precio, "cantidad": cant,
+                    "precio": precio, "antes": lista, "promo": promo, "cantidad": cant,
                     "disponible": cant > 0 and precio > 0}
     return res
 
@@ -198,7 +235,8 @@ def revisar_marcas(cfg, nuevas, completas, conocidas, tiendas):
                         "tienda": nombre, "busqueda": sitio["busqueda"], "producto": f["nombre"],
                         "marca": marca(f.get("marca") or sitio.get("marca")),
                         **rasgos(f"{f['nombre']} {url} {f.get('rasgos', '')}"), "vendedor": nombre, "url": url, "foto": f.get("foto", ""),
-                        "btu": btu(f["nombre"]) or f.get("btu"), "precio": f["precio"], "cantidad": None,
+                        "btu": btu(f["nombre"]) or f.get("btu"), "precio": f["precio"],
+                        "antes": f.get("antes"), "promo": f.get("promo"), "cantidad": None,
                         "disponible": f["disponible"]}
                 completas.add((nombre, sitio["busqueda"]))
                 conocidas.add(f"{nombre}|{sitio['busqueda']}")
@@ -224,6 +262,8 @@ def comparar(previas, nuevas, completas, ahora):
         v = previas.get(k)
         if n["disponible"] is None:            # no se pudo confirmar: ni avisa ni lo da por agotado
             n["disponible"] = bool(v and v["disponible"])
+        if not n["disponible"]:                # agotado: el descuento ya no dice nada
+            n["antes"] = n["promo"] = None
         n["visto"] = ahora
         n["cambio"] = v["cambio"] if v and v["disponible"] == n["disponible"] else ahora
         n["agoto"] = "" if n["disponible"] else ahora if v and v["disponible"] else (v or {}).get("agoto", "")
@@ -241,8 +281,16 @@ def comparar(previas, nuevas, completas, ahora):
     # Lo que ya no aparece cuenta como agotado, solo si la busqueda se leyo entera.
     for k, v in previas.items():
         if k not in nuevas and v["disponible"] and (v["tienda"], v["busqueda"]) in completas:
-            estado[k] = {**v, "disponible": False, "cantidad": 0, "cambio": ahora, "agoto": ahora}
+            estado[k] = {**v, "disponible": False, "cantidad": 0, "cambio": ahora, "agoto": ahora,
+                         "antes": None, "promo": None}
     return estado, avisos
+
+
+def precios(o):
+    """El precio para todos y, si hay, el que pide tarjeta u otra condicion."""
+    t = f"S/ {o['precio']:,.2f}" + (f" (antes S/ {o['antes']:,.2f})" if o.get("antes") else "")
+    p = o.get("promo")
+    return t + (f"\nS/ {p['precio']:,.2f} con {p['tipo']}, ahorras S/ {o['precio'] - p['precio']:,.2f}" if p else "")
 
 
 def telegram(avisos, precio_max):
@@ -255,7 +303,7 @@ def telegram(avisos, precio_max):
     for tipo, o, antes in avisos[:15]:
         cab = "SE ABRIÓ STOCK" if tipo == "stock" else f"BAJÓ de S/ {antes:,.2f}"
         lineas.append(f"{cab} · {o['tienda']} ({o['vendedor']})\n{o['producto']}\n"
-                      f"S/ {o['precio']:,.2f}\n{o['url']}")
+                      f"{precios(o)}\n{o['url']}")
     if len(avisos) > 15:
         lineas.append(f"...y {len(avisos) - 15} más en el panel.")
     for i in range(0, len(lineas), 5):

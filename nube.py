@@ -15,7 +15,7 @@ from html import escape
 from pathlib import Path
 
 import tracker
-from tracker import normal
+from tracker import normal, precios
 
 URL = os.getenv("PAGINA", "").rstrip("/")
 FILTROS = {"marca", "btu", "tecnologia", "formato", "funcion", "tienda", "max"}
@@ -139,7 +139,7 @@ def confirmacion(f, hay):
     t += (" Si este correo te llegó a spam, márcalo como «No es spam» para que los próximos entren a tu bandeja.")
     t2 = "Esto es lo que hay ahora:" if ahora else "Ahora mismo no hay ninguno con stock."
     return "Chapa tu aire: tus alertas están activas", f"{t}\n{t2}\n\n" + "\n\n".join(
-        f"{o['producto']}\n{o['tienda']}, S/ {o['precio']:,.2f}\n{o['url']}" for _, o, _ in ahora), pagina_correo(
+        f"{o['producto']}\n{o['tienda']}, {precios(o)}\n{o['url']}" for _, o, _ in ahora), pagina_correo(
         f'<p style="padding:20px 0 0;margin:0;font-size:14px;line-height:1.5">{escape(t)}<br>{t2}</p>'
         + "".join(tarjeta(*x) for x in ahora), "TUS ALERTAS ESTÁN ACTIVAS")
 
@@ -162,13 +162,20 @@ def tarjeta(tipo, o, antes):
             '"></a>') if o.get("foto", "").startswith("https://") else ""
     dato = " · ".join(x for x in (f"{o['btu']:,} BTU" if o.get("btu") else "", o.get("tecnologia"),
                                   o.get("funcion")) if x)
+    p = o.get("promo")
+    lista = (f' <span style="color:#4a5c6a;font-size:13px;font-weight:400;text-decoration:line-through">'
+             f'S/ {o["antes"]:,.2f}</span>' if o.get("antes") else "")
+    promo = (f'<div style="font-size:14px;margin:5px 0"><b style="font-weight:600">S/ {p["precio"]:,.2f}</b> con {e(p["tipo"])}'
+             f'<br><span style="color:#4a5c6a;font-size:12px">Ahorras S/ {o["precio"] - p["precio"]:,.2f}</span></div>' if p else
+             f'<div style="color:#4a5c6a;font-size:12px;margin:2px 0">Oferta de la tienda para todos, '
+             f'{round(100 - 100 * o["precio"] / o["antes"])}% menos</div>' if o.get("antes") and o["precio"] <= o["antes"] * .99 else "")
     aviso = f"Disponible en {e(o['tienda'])}" if tipo == "stock" else f"Bajó de S/ {antes:,.2f} en {e(o['tienda'])}"
     return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="'
             f'border-bottom:1px solid #ccd0cf"><tr>'
             + (f'<td width="110" valign="top" style="padding:22px 18px 22px 0">{foto}</td>' if foto else "")
             + f'<td valign="top" style="padding:22px 0"><div style="color:#4a5c6a;font-size:12px">{aviso}</div>'
             f'<div style="font-size:14px;line-height:1.4;font-weight:500;margin:3px 0 6px">{e(o["producto"])}</div>'
-            f'<div style="font-size:17px;font-weight:600">S/ {o["precio"]:,.2f}</div>'
+            f'<div style="font-size:17px;font-weight:600">S/ {o["precio"]:,.2f}{lista}</div>{promo}'
             f'<div style="color:#4a5c6a;font-size:12px;margin:2px 0 14px">{e(dato)}</div>'
             f'<a href="{e(link)}" style="display:inline-block;background:#253745;color:#fff;text-decoration:none;'
             f'font-weight:500;font-size:14px;padding:10px 20px;border-radius:99px;white-space:nowrap">Ver en {e(o["tienda"])}</a></td></tr></table>')
@@ -202,7 +209,7 @@ def mensaje(suyos):
     asunto = titulo + ": " + (f"{corto} en {o['tienda']}, S/ {o['precio']:,.2f}" if len(lote) == 1 else f"{len(lote)} aires")
     orden = (stock + [x for x in suyos if x[0] != "stock"])[:20]
     texto = "\n\n".join(("SE ABRIÓ STOCK" if t == "stock" else f"BAJÓ de S/ {a:,.2f}")
-                        + f" en {x['tienda']}\n{x['producto']}\nS/ {x['precio']:,.2f}\n{x['url']}" for t, x, a in orden)
+                        + f" en {x['tienda']}\n{x['producto']}\n{precios(x)}\n{x['url']}" for t, x, a in orden)
     return " ".join(asunto.split()), texto, pagina_correo("".join(tarjeta(*x) for x in orden), titulo)
 
 
@@ -280,7 +287,7 @@ def main():
     if gente and (primera or os.getenv("PRUEBA") == "si"):
         asunto = f"CHAPA TU AIRE está en vivo: {len(hay)} con stock ahora"
         cola.append((next(iter(gente)), (asunto, f"Tu página: {URL}\n\n" + "\n\n".join(
-            f"{o['producto']}\n{o['tienda']}, S/ {o['precio']:,.2f}\n{o['url']}" for _, o, _ in hay[:20]),
+            f"{o['producto']}\n{o['tienda']}, {precios(o)}\n{o['url']}" for _, o, _ in hay[:20]),
             pagina_correo("".join(tarjeta(*x) for x in hay[:20]) or '<p style="padding:20px 0;margin:0">Ninguna tienda tiene stock propio ahora.</p>',
                           "YA ESTÁ EN VIVO"))))
     atender = list(nuevos.items())[:30]

@@ -191,7 +191,7 @@ def frase(equipo, r):
     return (("Muy buen equipo" if equipo >= 7.5 else "Buen equipo" if equipo >= 6 else "Equipo regular" if equipo >= 4.5
              else "Equipo básico") + ", " +
             ("muy buen precio" if r <= .85 else "buen precio" if r <= .95 else "precio normal" if r <= 1.07
-             else "algo caro" if r <= 1.2 else "caro"))
+             else ("aunque " if equipo >= 6 else "") + ("algo caro" if r <= 1.2 else "caro")))
 
 
 def estrellas(n):

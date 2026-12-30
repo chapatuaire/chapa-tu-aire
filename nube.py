@@ -170,15 +170,15 @@ def tarjeta(tipo, o, antes):
              f'<div style="color:#4a5c6a;font-size:12px;margin:2px 0">Oferta de la tienda para todos, '
              f'{round(100 - 100 * o["precio"] / o["antes"])}% menos</div>' if o.get("antes") and o["precio"] <= o["antes"] * .99 else "")
     n = o.get("nota")
-    est = lambda v, w: (f'<img src="{URL}/estrellas-{int(v * 2 + .5) * 5:02d}.png" width="{w}" height="{w // 5}" '
+    est = lambda v, w: (f'<img src="{URL}/puntaje-{int(v * 2 + .5) * 5:02d}.png" width="{w}" height="{round(w * 17 / 105)}" '
                         f'alt="{v} de 5 estrellas" style="vertical-align:middle;border:0">')
-    nota = (f'<div style="margin:14px 0 18px">{est(n["total"], 100)}'
-            f'<b style="font-weight:600;font-size:15px;vertical-align:middle;margin-left:8px">{n["total"]}</b>'
+    nota = (f'<div style="margin:14px 0 18px">{est(n["total"], 130)}'
+            f'<b style="font-weight:600;font-size:15px;vertical-align:middle;margin-left:10px">{n["total"]}</b>'
             f'<div style="font-size:14px;font-weight:600;margin-top:8px">{e(n["veredicto"])}</div>'
             f'<div style="color:#4a5c6a;font-size:13px;line-height:1.5;margin:2px 0 10px">{e(n["frase"])}</div>'
             '<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:13px;color:#4a5c6a">'
-            + "".join(f'<tr><td style="padding:4px 14px 4px 0">{t}</td><td style="padding:4px 8px 4px 0">{est(v, 75)}</td>'
-                      f'<td style="padding:4px 0">{v}</td></tr>' for t, v in (("Equipo", n["equipo"]), ("Precio", n["precio"])))
+            + "".join(f'<tr><td style="padding:6px 18px 6px 0">{t}</td><td style="padding:6px 0">{est(v, 105)}</td></tr>'
+                      for t, v in (("Equipo", n["equipo"]), ("Precio", n["precio"])))
             + '</table></div>' if n else "")
     aviso = f"Disponible en {e(o['tienda'])}" if tipo == "stock" else f"Bajó de S/ {antes:,.2f} en {e(o['tienda'])}"
     return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="'
@@ -208,7 +208,7 @@ def pagina_correo(cuerpo, titulo="SE ABRIÓ STOCK", baja=True):
             '<div style="max-width:560px;margin:auto;padding:0 16px 24px">'
             f'{cuerpo}<p style="color:#4a5c6a;font-size:11px;line-height:1.6;padding-top:16px;margin:0">'
             + ('Las estrellas salen de los datos que publican las tiendas, no de una prueba de laboratorio.<br>'
-               if "/estrellas-" in cuerpo else "") + f'El stock puede acabarse en minutos y el precio final lo '
+               if "/puntaje-" in cuerpo else "") + f'El stock puede acabarse en minutos y el precio final lo '
             f'pone la tienda.<br><a href="{URL}" style="color:#4a5c6a">Ver todo el stock</a>'
             + (f' · <a href="{BAJA}" style="color:#4a5c6a">Dejar de recibirlos</a>' if baja else "")
             + '</p></div></body></html>')

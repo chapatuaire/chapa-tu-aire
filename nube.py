@@ -170,10 +170,12 @@ def tarjeta(tipo, o, antes):
              f'<div style="color:#4a5c6a;font-size:12px;margin:2px 0">Oferta de la tienda para todos, '
              f'{round(100 - 100 * o["precio"] / o["antes"])}% menos</div>' if o.get("antes") and o["precio"] <= o["antes"] * .99 else "")
     n = o.get("nota")
-    nota = (f'<div style="font-size:13px;line-height:1.45;margin:0 0 14px"><b style="display:inline-block;font-weight:600;'
-            f'border:1px solid #9ba8ab;border-radius:8px;padding:1px 7px;margin-right:7px">{n["total"]}</b>'
-            f'<b style="font-weight:600">{e(n["veredicto"])}</b><br><span style="color:#4a5c6a;font-size:12px">{e(n["frase"])}'
-            f'<br>Equipo {n["equipo"]} · Precio {n["precio"]}</span></div>' if n else "")
+    nota = (f'<div style="font-size:12px;line-height:1.5;margin:0 0 14px;color:#4a5c6a">'
+            f'<img src="{URL}/estrellas-{int(n["total"] * 2 + .5) * 5:02d}.png" width="90" height="18" '
+            f'alt="{n["total"]} de 5 estrellas" style="vertical-align:middle;border:0;margin-right:7px">'
+            f'<b style="font-weight:600;font-size:14px;color:#06141b;vertical-align:middle">{n["total"]}</b><br>'
+            f'<b style="font-weight:600;font-size:13px;color:#06141b">{e(n["veredicto"])}</b><br>{e(n["frase"])}'
+            f'<br>Equipo {n["equipo"]} · Precio {n["precio"]}</div>' if n else "")
     aviso = f"Disponible en {e(o['tienda'])}" if tipo == "stock" else f"Bajó de S/ {antes:,.2f} en {e(o['tienda'])}"
     return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="'
             f'border-bottom:1px solid #ccd0cf"><tr>'
@@ -201,7 +203,7 @@ def pagina_correo(cuerpo, titulo="SE ABRIÓ STOCK", baja=True):
             f'<h1 style="font-size:22px;line-height:1.2;font-weight:600;margin:0;color:#fff">{titulo}</h1></div></td></tr></table>'
             '<div style="max-width:560px;margin:auto;padding:0 16px 24px">'
             f'{cuerpo}<p style="color:#4a5c6a;font-size:11px;line-height:1.6;padding-top:16px;margin:0">'
-            + ('La nota va de 0 a 10 y sale de los datos que publican las tiendas, no de una prueba de laboratorio.<br>'
+            + ('Las estrellas salen de los datos que publican las tiendas, no de una prueba de laboratorio.<br>'
                if "· Precio " in cuerpo else "") + f'El stock puede acabarse en minutos y el precio final lo '
             f'pone la tienda.<br><a href="{URL}" style="color:#4a5c6a">Ver todo el stock</a>'
             + (f' · <a href="{BAJA}" style="color:#4a5c6a">Dejar de recibirlos</a>' if baja else "")

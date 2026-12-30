@@ -306,7 +306,7 @@ def precios(o):
     p = o.get("promo")
     n = o.get("nota")
     t += (f"\nS/ {p['precio']:,.2f} con {p['tipo']}, ahorras S/ {o['precio'] - p['precio']:,.2f}" if p else "")
-    return t + (f"\nNota {n['total']} de 10: {n['veredicto'].lower()}. {n['frase']}" if n else "")
+    return t + (f"\n{n['total']} de 5 estrellas: {n['veredicto'].lower()}. {n['frase']}" if n else "")
 
 
 def telegram(avisos, precio_max):

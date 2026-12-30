@@ -44,9 +44,9 @@ Se guarda en las propiedades del script con el nombre `GITHUB`, y se ejecuta `ac
 
 Cada oferta guarda `precio` (el que paga cualquiera), `antes` (el de lista, tachado) y `promo` (precio menor con condición y su tipo: Tarjeta CMR, Tarjeta Oh!, Tarjeta Cencosud). Los avisos y el orden usan siempre `precio`.
 
-## Nota de cada equipo
+## Estrellas de cada equipo
 
-`nota.py` le pone a cada aire una nota de 0 a 10. Se ve en la página (con el detalle al abrir el producto) y en los correos.
+`nota.py` le pone a cada aire una nota de hasta 5 estrellas. Se ve en la página (con el detalle al abrir el producto) y en los correos.
 
 | Criterio | Peso | De dónde sale |
 |---|---|---|
@@ -57,8 +57,8 @@ Cada oferta guarda `precio` (el que paga cualquiera), `antes` (el de lista, tach
 | Ruido | 10% | Decibeles de la unidad interior |
 | Funciones | 5% | Wi-Fi, calefacción y gas R32 |
 
-- 7 o más: Vale la pena. De 5 a 6.9: Cumple. Menos de 5: No vale la pena.
-- Un dato que nadie publica cuenta como 5 y dice "Sin dato".
+- 3.5 o más: Vale la pena. De 2.5 a 3.4: Cumple. Menos de 2.5: No vale la pena.
+- Un dato que nadie publica cuenta como 2.5 y dice "Sin dato".
 - Sin consumo, sin parecidos para comparar o sin garantía, ruido ni opiniones, no hay nota.
 - La marca no suma ni resta. No es una prueba de laboratorio.
 - `fichas.json` guarda fichas ya leídas de Falabella, Sodimac y Samsung. Los pesos se cambian en `PESOS`.

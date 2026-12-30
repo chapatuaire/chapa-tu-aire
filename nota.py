@@ -1,6 +1,7 @@
-"""Nota de 0 a 10 de cada aire, solo con lo que publican las tiendas y la marca. No es una prueba de laboratorio.
+"""Nota de cada aire en estrellas (hasta 5), solo con lo que publican las tiendas y la marca. No es una prueba de laboratorio.
 
-La nota junta seis criterios con peso. Lo que nadie publica no se inventa: cuenta como 5 y se muestra "Sin dato".
+La nota junta seis criterios con peso. Lo que nadie publica no se inventa: cuenta como la mitad y se muestra "Sin dato".
+Por dentro cada criterio va de 0 a 10; al guardar pasa a la escala de 5 estrellas.
 """
 import re, unicodedata
 from statistics import median
@@ -193,6 +194,10 @@ def frase(equipo, r):
              else "algo caro" if r <= 1.2 else "caro"))
 
 
+def estrellas(n):
+    return round(n / 2 + 1e-9, 1)
+
+
 def calificar(ofertas):
     """Pone "nota" en cada oferta y devuelve el detalle de cada equipo: {grupo: {...}}."""
     grupos, detalle = {}, {}
@@ -214,9 +219,9 @@ def calificar(ofertas):
             if .4 < r:
                 p = max(0, min(10, 6 + (1 - r) * 40 / 3))
                 total = round((peso * equipo + PESOS["Precio"] * p) / 100, 1)
-                x["nota"] = {"total": total, "equipo": round(equipo, 1), "precio": round(p, 1), "frase": frase(equipo, r),
-                             "veredicto": "Vale la pena" if total >= 7 else "Cumple" if total >= 5 else "No vale la pena"}
+                x["nota"] = {"total": estrellas(total), "equipo": estrellas(equipo), "precio": estrellas(p), "frase": frase(equipo, r),
+                             "veredicto": "Vale la pena" if estrellas(total) >= 3.5 else "Cumple" if estrellas(total) >= 2.5 else "No vale la pena"}
         if any(x["nota"] for x in os):
             detalle[g] = {"tipico": tip, "parecidos": parecidos,
-                          "criterios": [[k, PESOS[k], None if n is None else round(n, 1), t] for k, (n, t) in crit.items()]}
+                          "criterios": [[k, PESOS[k], None if n is None else estrellas(n), t] for k, (n, t) in crit.items()]}
     return detalle

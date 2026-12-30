@@ -1,0 +1,13 @@
+name: Sonda
+on: {push: {branches: [sonda]}}
+permissions: {contents: read}
+jobs:
+  s:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - run: pip install --quiet --break-system-packages playwright
+      - run: python3 -u sonda.py
+        env: {NAVEGADOR: chrome}

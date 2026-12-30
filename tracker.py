@@ -10,9 +10,12 @@ import urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import nota
+
 BASE = Path(__file__).parent
 CONFIG = BASE / "config.json"
 DATOS = Path(os.getenv("DATA_DIR", BASE / "datos")) / "datos.json"
+FICHAS = json.loads((BASE / "fichas.json").read_text("utf-8"))     # fichas ya leidas, por link
 CERROJO = threading.RLock()            # protege la lectura y escritura de DATOS
 LIMA = timezone(timedelta(hours=-5))
 POR_PAGINA, MAX_PAGINAS, PAUSA = 50, 50, 1.5      # 2500 resultados por busqueda
@@ -186,6 +189,8 @@ def ofertas(tienda, b, productos, solo_tienda=True):
                           "Modelo") for v in p.get(k) or [])
         cap = re.sub(r"\D", "", str(next((p[k][0] for k in ("Capacidad de enfriamiento (BTU)", "BTU", "Capacidad de enfriamiento",
                      "Capacidad") if p.get(k) and (k != "Capacidad" or "btu" in normal(p[k][0]))), "")))
+        tecnica = nota.leer_ficha([f"{k}: {(p.get(k) or [''])[0]}" for k in p.get("allSpecifications") or []],
+                                  f"{p['productName']} {p.get('description') or ''}")
         for item in p["items"]:
             for s in item["sellers"]:
                 if solo_tienda and str(s["sellerId"]) != "1":
@@ -204,11 +209,13 @@ def ofertas(tienda, b, productos, solo_tienda=True):
                     "btu": btu(p["productName"]) or btu(item.get("name"))
                     or (int(cap) if 5 <= len(cap) + 1 <= 6 and int(cap) >= 5000 else None),
                     "precio": precio, "antes": lista, "promo": promo, "cantidad": cant,
-                    "disponible": cant > 0 and precio > 0}
+                    "ficha": tecnica, "disponible": cant > 0 and precio > 0}
     return res
 
 
-def revisar_marcas(cfg, nuevas, completas, conocidas, tiendas):
+def revisar_marcas(cfg, nuevas, completas, conocidas, tiendas, previas=()):
+    fichas = dict(FICHAS)                      # la ficha tecnica no cambia: se lee una vez
+    fichas.update({o["url"]: o["ficha"] for o in dict(previas).values() if o.get("ficha")})
     sitios = cfg.get("marcas", {})
     if not sitios:
         return
@@ -237,10 +244,16 @@ def revisar_marcas(cfg, nuevas, completas, conocidas, tiendas):
                         **rasgos(f"{f['nombre']} {url} {f.get('rasgos', '')}"), "vendedor": nombre, "url": url, "foto": f.get("foto", ""),
                         "btu": btu(f["nombre"]) or f.get("btu"), "precio": f["precio"],
                         "antes": f.get("antes"), "promo": f.get("promo"), "cantidad": None,
-                        "disponible": f["disponible"]}
+                        "ficha": f.get("ficha"), "disponible": f["disponible"]}
                 completas.add((nombre, sitio["busqueda"]))
                 conocidas.add(f"{nombre}|{sitio['busqueda']}")
                 tiendas[nombre] = "ok"
+                faltan = 0
+                for o in [o for o in nuevas.values() if o["tienda"] == nombre and not o["ficha"]]:
+                    o["ficha"] = fichas.get(o["url"])
+                    if not o["ficha"] and faltan < 2 and not sitio.get("vendedor"):
+                        faltan += 1            # de a pocas por vuelta, para no demorar los avisos
+                        o["ficha"] = marcas.ficha_tecnica(nav, o["url"], o["producto"])
             except Exception as e:
                 tiendas[nombre] = f"error: {str(e).splitlines()[0][:80]}"
         nav.close()
@@ -264,6 +277,7 @@ def comparar(previas, nuevas, completas, ahora):
             n["disponible"] = bool(v and v["disponible"])
         if not n["disponible"]:                # agotado: el descuento ya no dice nada
             n["antes"] = n["promo"] = None
+        n["ficha"] = n.get("ficha") or (v or {}).get("ficha")
         n["visto"] = ahora
         n["cambio"] = v["cambio"] if v and v["disponible"] == n["disponible"] else ahora
         n["agoto"] = "" if n["disponible"] else ahora if v and v["disponible"] else (v or {}).get("agoto", "")
@@ -290,7 +304,9 @@ def precios(o):
     """El precio para todos y, si hay, el que pide tarjeta u otra condicion."""
     t = f"S/ {o['precio']:,.2f}" + (f" (antes S/ {o['antes']:,.2f})" if o.get("antes") else "")
     p = o.get("promo")
-    return t + (f"\nS/ {p['precio']:,.2f} con {p['tipo']}, ahorras S/ {o['precio'] - p['precio']:,.2f}" if p else "")
+    n = o.get("nota")
+    t += (f"\nS/ {p['precio']:,.2f} con {p['tipo']}, ahorras S/ {o['precio'] - p['precio']:,.2f}" if p else "")
+    return t + (f"\nNota {n['total']} de 10: {n['veredicto'].lower()}. {n['frase']}" if n else "")
 
 
 def telegram(avisos, precio_max):
@@ -322,7 +338,12 @@ def cargar():
 
 def guardar(datos):
     DATOS.parent.mkdir(parents=True, exist_ok=True)
+    for o in datos["ofertas"].values():
+        o["ficha"] = o.get("ficha") or FICHAS.get(o["url"])
+        if (o["ficha"] or {}).get("inverter"):
+            o["tecnologia"] = o["tecnologia"] or "Inverter"
     agrupar(datos["ofertas"])
+    datos["notas"] = nota.calificar(datos["ofertas"])
     for k, o in datos["ofertas"].items():
         o["id"] = hashlib.sha1(k.encode()).hexdigest()[:12]
     tmp = DATOS.with_suffix(".tmp")
@@ -381,7 +402,7 @@ def revisar(enlaces=lambda: set()):
             print(f"link {tienda}/{slug}: {type(e).__name__}")
         time.sleep(PAUSA)
     try:
-        revisar_marcas(cfg, nuevas, completas, conocidas, tiendas)
+        revisar_marcas(cfg, nuevas, completas, conocidas, tiendas, cargar().get("ofertas", {}))
     except Exception as e:
         for m in cfg.get("marcas", {}):
             tiendas.setdefault(m, f"error: navegador ({type(e).__name__})")
@@ -401,8 +422,10 @@ def revisar(enlaces=lambda: set()):
         estado = {k: {**o, "marca": marca(o["marca"])} for k, o in estado.items()
                   if not any(normal(x) in normal(o["producto"]) for x in fuera.get(o["busqueda"], []))}
         leidas = {x for x in ya | conocidas if "|enlace:" not in x or x in vivos}
+        clave = {id(o): k for k, o in nuevas.items()}
         guardar({"actualizado": ahora, "tiendas": tiendas,
                  "leidas": sorted(leidas), "ofertas": estado})
+        avisos = [(t, estado.get(clave[id(o)], o), x) for t, o, x in avisos]      # con grupo y nota
     print(f"{len(avisos)} avisos")
     telegram(avisos, cfg.get("precio_max_alerta"))
     return avisos

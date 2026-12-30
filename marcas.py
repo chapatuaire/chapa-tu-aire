@@ -1,6 +1,8 @@
 """Webs que se leen con un navegador real: marcas (LG, Samsung, Sole), Falabella y Sodimac."""
 import re, unicodedata
 
+import nota
+
 # Texto visible que confirma que se puede comprar / que no hay stock.
 COMPRA = re.compile(r"comprar ahora|^\s*comprar\s*$|(agregar|añadir) al carr", re.I | re.M)
 SIN = re.compile(r"alerta de existencias|notificarme|no está disponible|agotado|sin stock", re.I)
@@ -121,6 +123,21 @@ def leer(navegador, sitio):
     return res
 
 
+def ficha_tecnica(navegador, url, nombre):
+    """Lo que publica la web de la marca en la pagina del producto. None si no cargo."""
+    pag = navegador.new_page(locale="es-PE", viewport={"width": 1366, "height": 900})
+    try:
+        pag.goto(url, timeout=30000, wait_until="domcontentloaded")
+        pag.wait_for_timeout(3500)
+        lineas = pag.evaluate("() => [...document.querySelectorAll('tr,dl>div,[class*=spec] li')].map(r => r.innerText.replace(/\\s+/g, ' ').trim()).filter(x => x && x.length < 200)")
+        f = pag.evaluate(FICHA)
+        return nota.leer_ficha(lineas, nombre, f["estrellas"], f["votos"])
+    except Exception as e:
+        print("  ficha:", type(e).__name__)
+    finally:
+        pag.close()
+
+
 def capacidades(pag, sitio):
     res = {}
     for c in pag.evaluate(CAPACIDADES, sitio["enlace"]):
@@ -171,7 +188,9 @@ FICHA = r"""() => {
   const boton = [...document.querySelectorAll('button')].some(b => /^agregar( al carr(o|ito))?$/i.test(plano(b.textContent))
     && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length);
   const im = [...document.querySelectorAll('figure img, article img')].map(i => i.currentSrc || i.src).find(s => /^https:/.test(s)) || '';
-  return {nombre: plano((document.querySelector('h1') || {}).textContent), vendedor: v ? plano(v[1]) : '', cmr: /cmr y ahorra/i.test(document.body.innerText), boton, datos, foto: im};
+  const op = [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => /"aggregateRating"[^}]*}/.exec(s.textContent)).find(Boolean);
+  const de = k => op && (new RegExp('"' + k + '":\\s*"?([\\d.]+)').exec(op[0]) || [])[1];
+  return {estrellas: de('ratingValue'), votos: de('(?:reviewCount|ratingCount)'), nombre: plano((document.querySelector('h1') || {}).textContent), vendedor: v ? plano(v[1]) : '', cmr: /cmr y ahorra/i.test(document.body.innerText), boton, datos, foto: im};
 }"""
 
 
@@ -286,6 +305,7 @@ def leer_tienda(navegador, sitio, interesa):
                     res[re.search(r"/(?:product|articulo)/(\d+)", link).group(1)] = {
                         "url": link, "nombre": nombre, "marca": c["marca"], "foto": c["foto"] or f["foto"], "precio": p,
                         "antes": de_lista(c["viejo"], p), "promo": promo(c["precios"], c["cmr"] or f["cmr"]),
+                        "ficha": nota.leer_ficha([f"{k}: {v}" for k, v in f["datos"].items()], nombre, f["estrellas"], f["votos"]),
                         "rasgos": rasgos_ficha(f["datos"]), "btu": btu_ficha(f["datos"]), "disponible": None if p and hay is None else bool(p and hay)}
                 if len(cartas) < 40:
                     break

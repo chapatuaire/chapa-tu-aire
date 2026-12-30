@@ -1,0 +1,291 @@
+{
+"https://www.falabella.com.pe/falabella-pe/product/80230074/aa-inverter-9000-btu-mmi09cdbw/80230074": {
+"garantia": [
+2.0,
+null
+],
+"letra": "C",
+"wifi": false,
+"inverter": true
+},
+"https://www.falabella.com.pe/falabella-pe/product/80230078/aa-inverter-12000-btu-mmi12cdb/80230078": {
+"garantia": [
+2.0,
+null
+],
+"letra": "C",
+"wifi": false,
+"inverter": true,
+"estrellas": 3.0,
+"votos": 2
+},
+"https://www.falabella.com.pe/falabella-pe/product/80238131/ac-ecowind-smart-r32-12000-btu/80238131": {
+"garantia": [
+1.0,
+10.0
+],
+"wifi": true,
+"letra": "A",
+"inverter": true,
+"gas": "R32"
+},
+"https://www.falabella.com.pe/falabella-pe/product/80238132/ac-ecowind-smart-r32-18000-btu/80238132": {
+"garantia": [
+1.0,
+10.0
+],
+"wifi": true,
+"letra": "A",
+"inverter": true,
+"gas": "R32"
+},
+"https://www.falabella.com.pe/falabella-pe/product/80238133/ac-ecowind-smart-r32-24000-btu/80238133": {
+"garantia": [
+1.0,
+10.0
+],
+"watts": 1623,
+"wifi": true,
+"letra": "A",
+"inverter": true,
+"gas": "R32"
+},
+"https://www.falabella.com.pe/falabella-pe/product/883579579/aire-acondicionado-portatil-9000-btu-frio-blanco/883611392": {
+"garantia": [
+1.0,
+null
+],
+"wifi": false,
+"estrellas": 3.0,
+"votos": 2
+},
+"https://www.falabella.com.pe/falabella-pe/product/883913717/aire-acondicion-pe-14chpa/883913718": {
+"letra": "G",
+"watts": 1850,
+"wifi": false,
+"estrellas": 5.0,
+"votos": 1
+},
+"https://www.samsung.com/pe/air-conditioners/wall-mount/ar40j-fast-cooling-ar40j-fast-cooling-wifi-wall-mount-ar40j12d1an-pe/": {
+"seer": 5.6,
+"ruido": 44.0,
+"watts": 1082,
+"wifi": true,
+"inverter": true,
+"gas": "R32"
+},
+"https://www.samsung.com/pe/air-conditioners/wall-mount/ar40j-fast-cooling-ar40j-fast-cooling-wifi-wall-mount-ar40j18d1an-pe/": {
+"seer": 5.6,
+"ruido": 47.0,
+"watts": 1623,
+"wifi": true,
+"inverter": true,
+"gas": "R32"
+},
+"https://www.samsung.com/pe/air-conditioners/wall-mount/ar40j-fast-cooling-ar40j-fast-cooling-wifi-wall-mount-ar40j24d1an-pe/": {
+"seer": 6.0,
+"ruido": 51.0,
+"watts": 2119,
+"wifi": true,
+"inverter": true,
+"gas": "R32"
+},
+"https://www.samsung.com/pe/air-conditioners/wall-mount/ar60h-ar60h-ai-fast-comfort-cooling-ai-energy-mode-ar60h12c1dw-pe/": {
+"ruido": 38.0,
+"watts": 1380,
+"wifi": false,
+"inverter": true,
+"gas": "R32",
+"estrellas": 5.0,
+"votos": 3
+},
+"https://www.samsung.com/pe/air-conditioners/wall-mount/ar60h-ar60h-ai-fast-comfort-cooling-ai-energy-mode-ar60h18c1dw-pe/": {
+"ruido": 44.0,
+"watts": 1500,
+"wifi": false,
+"inverter": true,
+"gas": "R32",
+"estrellas": 5.0,
+"votos": 3
+},
+"https://www.samsung.com/pe/air-conditioners/wall-mount/ar60h-ar60h-ai-fast-comfort-cooling-ai-energy-mode-ar60h24c1dw-pe/": {
+"ruido": 44.0,
+"watts": 1950,
+"wifi": false,
+"inverter": true,
+"gas": "R32",
+"estrellas": 4.6,
+"votos": 8
+},
+"https://www.samsung.com/pe/air-conditioners/wall-mount/ar9500t-ai-fast-comfort-cooling-ai-fast-comfort-cooling-comfort-drying-for-cold-free-dehumidification-ar70f12d1ew-pe/": {
+"seer": 6.2,
+"ruido": 38.0,
+"watts": 1240,
+"wifi": true,
+"inverter": true,
+"gas": "R32",
+"estrellas": 4.7,
+"votos": 14
+},
+"https://www.samsung.com/pe/air-conditioners/wall-mount/ar9500t-ai-fast-comfort-cooling-ai-fast-comfort-cooling-comfort-drying-for-cold-free-dehumidification-ar70f18d1ew-pe/": {
+"seer": 5.9,
+"ruido": 44.0,
+"watts": 1840,
+"wifi": true,
+"inverter": true,
+"gas": "R32",
+"estrellas": 4.7,
+"votos": 15
+},
+"https://www.samsung.com/pe/air-conditioners/wall-mount/ar9500t-ai-fast-comfort-cooling-ai-fast-comfort-cooling-comfort-drying-for-cold-free-dehumidification-ar70f24d1ew-pe/": {
+"seer": 6.4,
+"ruido": 44.0,
+"watts": 1960,
+"wifi": true,
+"inverter": true,
+"gas": "R32",
+"estrellas": 4.5,
+"votos": 17
+},
+"https://www.samsung.com/pe/air-conditioners/wall-mount/ar9500t-ar70f12caawneu-ai-fast-comfort-cooling-ai-fast-comfort-cooling-comfort-drying-for-cold-free-dehumidification-ar70f12d1db-pe/": {
+"seer": 6.2,
+"ruido": 38.0,
+"watts": 1240,
+"wifi": true,
+"inverter": true,
+"gas": "R32",
+"estrellas": 4.7,
+"votos": 14
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/126128737/aire-acondicionado-portatil-oster-10000btu-os-pacpor1210fwe-blanco/126128738": {
+"garantia": [
+1.0,
+null
+],
+"wifi": false
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/143366230/aire-acondicionado-split-inverter-12000-frio-caliente-wi-fi/143366240": {
+"garantia": [
+2.0,
+null
+],
+"watts": 1096,
+"letra": "A",
+"wifi": true,
+"estrellas": 3.0,
+"votos": 1
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/143366247/aire-acondicionado-portatil-digital-wurden-14000-btu-pe-14chpa-m7w-blanco/143366248": {
+"garantia": [
+2.0,
+null
+],
+"wifi": false,
+"estrellas": 3.6,
+"votos": 5
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/149473733/aire-acondicionado-wf-ar70f12d1ew-pe-blanco/149473734": {
+"garantia": [
+1.0,
+10.0
+],
+"letra": "A",
+"wifi": false,
+"estrellas": 5.0,
+"votos": 3
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/149473737/aire-acondicionado-wf-ar70f24d1ew-pe-blanco/149473740": {
+"garantia": [
+1.0,
+10.0
+],
+"letra": "A",
+"wifi": false,
+"estrellas": 4.6,
+"votos": 9
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/149473738/aire-acondicionado-wf-ar70f18d1ew-pe-blanco/149473741": {
+"garantia": [
+1.0,
+10.0
+],
+"letra": "A",
+"wifi": false,
+"estrellas": 4.0,
+"votos": 4
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/150620752/ac-9000-on-off-200-wifi-cool/150620754": {
+"garantia": [
+2.0,
+null
+],
+"watts": 939,
+"wifi": false,
+"estrellas": 3.0,
+"votos": 2
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/153743921/aire-acondicionado-split-18000-btu-on-off/153743922": {
+"letra": "A",
+"wifi": false
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/158531841/aire-acondicionado-windfree-18k-btu-frio-calor-ar60h18c1dw-pe/158531845": {
+"garantia": [
+1.0,
+10.0
+],
+"letra": "A",
+"wifi": false
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/158531842/aire-acondicionado-windfree-24k-btu-frio-calor-ar60h24c1dw-pe/158531846": {
+"garantia": [
+1.0,
+10.0
+],
+"letra": "A",
+"wifi": false
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/158554463/aire-acondicionado-windfree-12k-btu-frio-calor-ar60h12c1dw-pe/158554464": {
+"garantia": [
+1.0,
+10.0
+],
+"letra": "A",
+"wifi": false
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/159298295/aire-acondicionado-12000-btu-blanco/159298296": {
+"garantia": [
+2.0,
+null
+],
+"wifi": false,
+"estrellas": 5.0,
+"votos": 1
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/160997719/aire-acondicionado-samsung-ecowind-smart-solo-frio-ar40j12d1an-pe/160997720": {
+"garantia": [
+1.0,
+10.0
+],
+"watts": 1082,
+"letra": "A",
+"wifi": false
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/160997912/aire-acondicionado-samsung-ecowind-smart-solo-frio-ar40j24d1an-pe/160997914": {
+"garantia": [
+1.0,
+10.0
+],
+"watts": 1000,
+"letra": "A",
+"wifi": false
+},
+"https://www.sodimac.com.pe/sodimac-pe/articulo/160997913/aire-acondicionado-samsung-ecowind-smart-solo-frio-ar40j18d1an-pe/160997916": {
+"garantia": [
+1.0,
+10.0
+],
+"watts": 1000,
+"letra": "A",
+"wifi": false
+}
+}

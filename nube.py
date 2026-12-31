@@ -15,6 +15,7 @@ from html import escape
 from pathlib import Path
 
 import tracker
+from nota import INSTALACION
 from tracker import normal, precios
 
 URL = os.getenv("PAGINA", "").rstrip("/")
@@ -169,6 +170,8 @@ def tarjeta(tipo, o, antes):
              f'<br><span style="color:#4a5c6a;font-size:12px">Ahorras S/ {o["precio"] - p["precio"]:,.2f}</span></div>' if p else
              f'<div style="color:#4a5c6a;font-size:12px;margin:2px 0">Oferta de la tienda para todos, '
              f'{round(100 - 100 * o["precio"] / o["antes"])}% menos</div>' if o.get("antes") and o["precio"] <= o["antes"] * .99 else "")
+    i = INSTALACION.get(o.get("formato"))
+    inst = (f'<div style="color:#4a5c6a;font-size:12px;margin:3px 0">Instalación aparte: S/ {i[0]:,} a S/ {i[1]:,}</div>' if i else "")
     n = o.get("nota")
     est = lambda v, w: (f'<img src="{URL}/puntaje-{int(v * 2 + .5) * 5:02d}.png" width="{w}" height="{round(w * 17 / 105)}" '
                         f'alt="{v} de 5 estrellas" style="vertical-align:middle;border:0">')
@@ -186,7 +189,7 @@ def tarjeta(tipo, o, antes):
             + (f'<td width="110" valign="top" style="padding:22px 18px 22px 0">{foto}</td>' if foto else "")
             + f'<td valign="top" style="padding:22px 0"><div style="color:#4a5c6a;font-size:12px">{aviso}</div>'
             f'<div style="font-size:14px;line-height:1.4;font-weight:500;margin:3px 0 6px">{e(o["producto"])}</div>'
-            f'<div style="font-size:17px;font-weight:600">S/ {o["precio"]:,.2f}{lista}</div>{promo}'
+            f'<div style="font-size:17px;font-weight:600">S/ {o["precio"]:,.2f}{lista}</div>{promo}{inst}'
             f'<div style="color:#4a5c6a;font-size:12px;margin:2px 0 {10 if nota else 14}px">{e(dato)}</div>{nota}'
             f'<a href="{e(link)}" style="display:inline-block;background:#253745;color:#fff;text-decoration:none;'
             f'font-weight:500;font-size:14px;padding:10px 20px;border-radius:99px;white-space:nowrap">Ver en {e(o["tienda"])}</a></td></tr></table>')

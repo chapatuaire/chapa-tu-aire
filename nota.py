@@ -8,6 +8,8 @@ from statistics import median
 
 PESOS = {"Precio": 35, "Consumo de luz": 25, "Garantía": 15, "Opiniones": 10, "Ruido": 10, "Funciones": 5}
 NEUTRO = 5
+# Lo que cuesta instalar un equipo de pared, aparte de su precio. Un portatil no lleva ese gasto.
+INSTALACION = {"Split": [500, 1000]}
 LETRAS = "ABCDEFG"
 # Un portatil clase A gasta como un split clase D o E: por eso su escala llega solo a 6.
 SPLIT = dict(zip(LETRAS, (10, 8.5, 7, 5.5, 4, 2.5, 1)))
@@ -213,10 +215,12 @@ def calificar(ofertas):
         alcanza = tip and crit["Consumo de luz"][0] is not None and prueba
         peso = sum(PESOS[k] for k in crit)
         equipo = sum(PESOS[k] * (NEUTRO if n is None else n) for k, (n, _) in crit.items()) / peso
+        inst = sum(INSTALACION.get(o.get("formato"), [0])) / 2
         for x in os:
             x["nota"] = None
-            r = x["precio"] / tip if alcanza and x["precio"] else 0
-            if .4 < r:
+            # se compara lo que se termina pagando: equipo mas instalacion
+            r = (x["precio"] + inst) / (tip + inst) if alcanza and x["precio"] and .4 < x["precio"] / tip else 0
+            if r:
                 p = max(0, min(10, 6 + (1 - r) * 40 / 3))
                 total = round((peso * equipo + PESOS["Precio"] * p) / 100, 1)
                 x["nota"] = {"total": estrellas(total), "equipo": estrellas(equipo), "precio": estrellas(p), "frase": frase(equipo, r),

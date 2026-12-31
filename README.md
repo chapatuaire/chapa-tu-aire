@@ -60,5 +60,6 @@ Cada oferta guarda `precio` (el que paga cualquiera), `antes` (el de lista, tach
 - 3.5 o más: Vale la pena. De 2.5 a 3.4: Cumple. Menos de 2.5: No vale la pena.
 - Un dato que nadie publica cuenta como 2.5 y dice "Sin dato".
 - Sin consumo, sin parecidos para comparar o sin garantía, ruido ni opiniones, no hay nota.
+- A los de pared (split) se les suma la instalación, de S/ 500 a S/ 1,000, al comparar precios. Se muestra aparte del precio. Los portátiles no llevan ese gasto. Se cambia en `INSTALACION`, en `nota.py`.
 - La marca no suma ni resta. No es una prueba de laboratorio.
 - `fichas.json` guarda fichas ya leídas de Falabella, Sodimac y Samsung. Los pesos se cambian en `PESOS`.

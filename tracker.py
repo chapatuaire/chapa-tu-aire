@@ -304,6 +304,8 @@ def precios(o):
     """El precio para todos y, si hay, el que pide tarjeta u otra condicion."""
     t = f"S/ {o['precio']:,.2f}" + (f" (antes S/ {o['antes']:,.2f})" if o.get("antes") else "")
     p = o.get("promo")
+    i = nota.INSTALACION.get(o.get("formato"))
+    t += f"\nInstalación aparte: S/ {i[0]:,} a S/ {i[1]:,}" if i else ""
     n = o.get("nota")
     t += (f"\nS/ {p['precio']:,.2f} con {p['tipo']}, ahorras S/ {o['precio'] - p['precio']:,.2f}" if p else "")
     return t + (f"\n{n['total']} de 5 estrellas: {n['veredicto'].lower()}. {n['frase']}" if n else "")
@@ -344,6 +346,7 @@ def guardar(datos):
             o["tecnologia"] = o["tecnologia"] or "Inverter"
     agrupar(datos["ofertas"])
     datos["notas"] = nota.calificar(datos["ofertas"])
+    datos["instalacion"] = nota.INSTALACION
     for k, o in datos["ofertas"].items():
         o["id"] = hashlib.sha1(k.encode()).hexdigest()[:12]
     tmp = DATOS.with_suffix(".tmp")

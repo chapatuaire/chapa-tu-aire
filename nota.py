@@ -9,7 +9,8 @@ from statistics import median
 PESOS = {"Precio": 35, "Consumo de luz": 25, "Garantía": 15, "Opiniones": 10, "Ruido": 10, "Funciones": 5}
 NEUTRO = 5
 # Lo que cuesta instalar un equipo de pared, aparte de su precio. Un portatil no lleva ese gasto.
-INSTALACION = {"Split": [500, 1000]}
+INSTALACION = {"Split": [500, 1000], "Piso techo": []}       # []: lleva instalacion, sin rango conocido
+SIN_NOTA = "Sin calificación: la tienda publica muy pocos datos"
 LETRAS = "ABCDEFG"
 # Un portatil clase A gasta como un split clase D o E: por eso su escala llega solo a 6.
 SPLIT = dict(zip(LETRAS, (10, 8.5, 7, 5.5, 4, 2.5, 1)))
@@ -189,10 +190,10 @@ def tipicos(grupos):
     return tipico
 
 
-def frase(equipo, r):
-    return (("Muy buen equipo" if equipo >= 7.5 else "Buen equipo" if equipo >= 6 else "Equipo regular" if equipo >= 4.5
-             else "Equipo básico") + ", " +
-            ("muy buen precio" if r <= .85 else "buen precio" if r <= .95 else "precio normal" if r <= 1.07
+def frase(equipo, r=None):
+    e = ("Muy buen equipo" if equipo >= 7.5 else "Buen equipo" if equipo >= 6 else "Equipo regular" if equipo >= 4.5
+             else "Equipo básico")
+    return e if r is None else (e + ", " + ("muy buen precio" if r <= .85 else "buen precio" if r <= .95 else "precio normal" if r <= 1.07
              else ("aunque " if equipo >= 6 else "") + ("algo caro" if r <= 1.2 else "caro")))
 
 
@@ -212,14 +213,18 @@ def calificar(ofertas):
                 "Ruido": nota_ruido(o, f), "Funciones": funciones(o, f)}
         tip, parecidos = tipico(g)
         prueba = sum(crit[k][0] is not None for k in ("Garantía", "Opiniones", "Ruido"))
-        alcanza = tip and crit["Consumo de luz"][0] is not None and prueba
+        conocido = crit["Consumo de luz"][0] is not None and prueba
         peso = sum(PESOS[k] for k in crit)
         equipo = sum(PESOS[k] * (NEUTRO if n is None else n) for k, (n, _) in crit.items()) / peso
-        inst = sum(INSTALACION.get(o.get("formato"), [0])) / 2
+        inst = sum(INSTALACION.get(o.get("formato"), [])) / 2
         for x in os:
             x["nota"] = None
             # se compara lo que se termina pagando: equipo mas instalacion
-            r = (x["precio"] + inst) / (tip + inst) if alcanza and x["precio"] and .4 < x["precio"] / tip else 0
+            r = (x["precio"] + inst) / (tip + inst) if conocido and tip and x["precio"] and .4 < x["precio"] / tip else 0
+            if conocido and not r:             # del equipo si se sabe; de su precio, no hay con que compararlo
+                x["nota"] = {"total": None, "equipo": estrellas(equipo), "precio": None, "veredicto": frase(equipo),
+                             "frase": "Sin precio publicado" if not x["precio"] else
+                                      "Sin equipos parecidos para comparar su precio" if not tip else "Precio fuera de lo común, revísalo en la tienda"}
             if r:
                 p = max(0, min(10, 6 + (1 - r) * 40 / 3))
                 total = round((peso * equipo + PESOS["Precio"] * p) / 100, 1)

@@ -123,22 +123,22 @@ function pinta(){const n=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').to
 function equipo(id,os){const hay=os.filter(o=>o.disponible).sort((a,b)=>a.precio-b.precio),ya=new Set(hay.map(o=>o.tienda)),no=[];
  for(const o of os.filter(o=>!o.disponible).sort((a,b)=>(a.precio||1e9)-(b.precio||1e9)))if(!ya.has(o.tienda)){ya.add(o.tienda);no.push(o)}
  const filas=[...hay,...no],pts=o=>(o.disponible?8:0)+(o.foto?4:0)+R.filter(k=>o.producto.toLowerCase().includes((o[k]||'~').toLowerCase())).length;
- return{id,hay,filas,nota:((hay.length?hay:no).filter(o=>o.nota).sort((a,b)=>b.nota.total-a.nota.total)[0]||{}).nota,cara:[...os].sort((a,b)=>pts(b)-pts(a))[0],precio:Math.min(...(hay.length?hay:no).map(o=>o.precio||1/0)),cambio:(hay.length?hay:no).map(o=>o.cambio).sort().pop()}}
+ return{id,hay,filas,nota:((hay.length?hay:no).filter(o=>o.nota).sort((a,b)=>(b.nota.total??-1)-(a.nota.total??-1))[0]||{}).nota,cara:[...os].sort((a,b)=>pts(b)-pts(a))[0],precio:Math.min(...(hay.length?hay:no).map(o=>o.precio||1/0)),cambio:(hay.length?hay:no).map(o=>o.cambio).sort().pop()}}
 const abiertos=new Map();
 // Por que tiene esa nota: cada criterio con su dato, su peso y su puntaje.
 const est=t=>{const s=el('span',null,'est'),g=el('img');g.src=`puntaje-${String(Math.floor(t*2+.5)*5).padStart(2,'0')}.png`;g.alt='';g.width=105;g.height=17;s.append(g,t.toFixed(1));s.setAttribute('aria-label',t.toFixed(1)+' de 5 estrellas');s.setAttribute('role','img');return s};
-function porque(id,nota,i,precio){const d=N[id],b=el('div',null,'pq');if(!nota||!d){b.append(el('p','Sin estrellas: faltan datos para compararlo.','s'));return b}
- const dl=el('dl'),uno=(k,peso,p,t,c)=>{const f=el('div',null,c),n=el('dt',k),v=el('dd',null,p==null?'sd':''),e=est(p??0);e.lastChild.remove();if(p==null)e.setAttribute('aria-label','Sin dato');if(peso)n.append(el('em',peso+'%'));n.append(el('small',p==null?'Sin dato, cuenta como 2.5':t));v.append(e);f.append(n,v);dl.append(f)};
- uno('Precio',35,nota.precio,`Lo típico es ${sol(Math.round(d.tipico))}`,'gr');uno('Equipo',0,nota.equipo,'Resumen de estos cinco puntos','gr');for(const c of d.criterios)uno(...c);
- if(i)b.append(dl,el('p',`Con instalación, este sale entre ${sol(precio+i[0])} y ${sol(precio+i[1])}. Un portátil no lleva ese gasto.`.replace(/S\/ /g,'S/\u00a0')));else b.append(dl);
- b.append(el('p',`Precio comparado con ${d.parecidos}. Estrellas calculadas con lo que publican las tiendas, no es una prueba de laboratorio.`,'s'));return b}
+function porque(id,nota,i,precio){const d=N[id],b=el('div',null,'pq');if(!nota||!d){b.append(el('p','Sin calificación: la tienda publica muy pocos datos de este equipo.','s'));return b}
+ const dl=el('dl'),uno=(k,peso,p,t,c)=>{const f=el('div',null,c),n=el('dt',k),v=el('dd',null,p==null?'sd':''),e=est(p??0);e.lastChild.remove();if(p==null)e.setAttribute('aria-label','Sin dato');if(peso)n.append(el('em',peso+'%'));n.append(el('small',p==null?(t&&c?t:'Sin dato, cuenta como 2.5'):t));v.append(e);f.append(n,v);dl.append(f)};
+ uno('Precio',35,nota.precio,nota.precio==null?nota.frase:`Lo típico es ${sol(Math.round(d.tipico))}`,'gr');uno('Equipo',0,nota.equipo,'Resumen de estos cinco puntos','gr');for(const c of d.criterios)uno(...c);
+ if(i?.length&&isFinite(precio))b.append(dl,el('p',`Con instalación, este sale entre ${sol(precio+i[0])} y ${sol(precio+i[1])}. Un portátil no lleva ese gasto.`.replace(/S\/ /g,'S/\u00a0')));else b.append(dl);
+ b.append(el('p',(nota.precio==null?'':`Precio comparado con ${d.parecidos}. `)+`Estrellas calculadas con lo que publican las tiendas, no es una prueba de laboratorio.`,'s'));return b}
 function fila({id,hay,filas,cara:o,precio,nota}){const li=el('li',null,hay.length?'it':'it no'),c=el('button',null,'cab'),fo=el('span',null,'fo'),corto=o.marca&&o.btu,sub=el('ul',null,'sub'),v=(solo?'s':'t')+id,fl=el('span',null,'fl');
  if(/^https:\/\//.test(o.foto||'')){const g=el('img');g.alt='';g.loading='lazy';g.referrerPolicy='no-referrer';g.onerror=()=>g.replaceWith(aire());g.src=o.foto;fo.append(g)}else fo.append(aire());
  const ts=new Set((hay.length?hay:filas).map(x=>x.tienda)),varios=new Set((hay.length?hay:filas).map(x=>x.precio).filter(Boolean)).size>1;fl.append(dibujo('M6 9l6 6 6-6'));
  c.append(fo,el('span',corto?`${o.marca} ${miles(o.btu)} BTU`:o.producto,'ti'),el('span',corto?modelo(o):[o.tecnologia,o.funcion].filter(Boolean).join(', '),'s mo'),el('span',(hay.length?'Hay en ':'Agotado en ')+(ts.size==1?[...ts][0]:ts.size+' tiendas'),hay.length?'s es ok':'s es'),el('b',isFinite(precio)?(varios?'Desde ':'')+sol(precio):'Sin precio'),fl);
- if(nota){const t=el('span',null,'nt');t.append(est(nota.total),el('span',`${nota.veredicto}. ${nota.frase}`));c.append(t)}
+ if(nota){const t=el('span',null,'nt');t.append(est(nota.total??nota.equipo),el('span',`${nota.veredicto}. ${nota.frase}`));c.append(t)}else c.append(el('span','Sin calificación: faltan datos','nt s'));
  const i=I[o.formato],dt=el('span',null,'dt');
- const pm=hay.map(x=>x.promo).filter(p=>p&&p.precio<precio).sort((a,b)=>a.precio-b.precio)[0];if(pm)dt.append(el('span',`${sol(pm.precio)} con ${pm.tipo}`));if(i&&isFinite(precio))dt.append(el('span',`Instalación aparte: ${sol(i[0])} a ${sol(i[1])}`,'s'));if(dt.firstChild)c.append(dt);
+ const pm=hay.map(x=>x.promo).filter(p=>p&&p.precio<precio).sort((a,b)=>a.precio-b.precio)[0];if(pm)dt.append(el('span',`${sol(pm.precio)} con ${pm.tipo}`));if(i&&isFinite(precio))dt.append(el('span',i.length?`Instalación aparte: ${sol(i[0])} a ${sol(i[1])}`:'Instalación aparte: pide cotización','s'));if(dt.firstChild)c.append(dt);
  c.dataset.id=id;c.title=o.producto;const pq=porque(id,nota,i,precio);sub.id='t'+id;c.setAttribute('aria-controls',sub.id);const abre=x=>{c.setAttribute('aria-expanded',x);sub.hidden=pq.hidden=!x};
  abre(!!abiertos.get(v));c.onclick=()=>{const x=sub.hidden;abiertos.set(v,x);abre(x)};
  sub.append(...filas.map(x=>{const f=el('li',null,x.disponible?'si':''),a=el('a'),n=el('span');if(/^https:\/\//.test(x.url))a.href=x.url;a.target='_blank';a.rel='noopener';a.title=x.producto;

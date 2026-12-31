@@ -15,7 +15,7 @@ from html import escape
 from pathlib import Path
 
 import tracker
-from nota import INSTALACION
+from nota import INSTALACION, SIN_NOTA
 from tracker import normal, precios
 
 URL = os.getenv("PAGINA", "").rstrip("/")
@@ -171,18 +171,20 @@ def tarjeta(tipo, o, antes):
              f'<div style="color:#4a5c6a;font-size:12px;margin:2px 0">Oferta de la tienda para todos, '
              f'{round(100 - 100 * o["precio"] / o["antes"])}% menos</div>' if o.get("antes") and o["precio"] <= o["antes"] * .99 else "")
     i = INSTALACION.get(o.get("formato"))
-    inst = (f'<div style="color:#4a5c6a;font-size:12px;margin:3px 0">Instalación aparte: S/ {i[0]:,} a S/ {i[1]:,}</div>' if i else "")
+    inst = (f'<div style="color:#4a5c6a;font-size:12px;margin:3px 0">Instalación aparte: S/ {i[0]:,} a S/ {i[1]:,}</div>' if i else
+            '<div style="color:#4a5c6a;font-size:12px;margin:3px 0">Instalación aparte: pide cotización</div>' if i == [] else "")
     n = o.get("nota")
     est = lambda v, w: (f'<img src="{URL}/puntaje-{int(v * 2 + .5) * 5:02d}.png" width="{w}" height="{round(w * 17 / 105)}" '
                         f'alt="{v} de 5 estrellas" style="vertical-align:middle;border:0">')
-    nota = (f'<div style="margin:14px 0 18px">{est(n["total"], 130)}'
-            f'<b style="font-weight:600;font-size:15px;vertical-align:middle;margin-left:10px">{n["total"]}</b>'
+    nota = (f'<div style="margin:14px 0 18px">{est(n["total"] or n["equipo"], 130)}'
+            f'<b style="font-weight:600;font-size:15px;vertical-align:middle;margin-left:10px">{n["total"] or n["equipo"]}</b>'
             f'<div style="font-size:14px;font-weight:600;margin-top:8px">{e(n["veredicto"])}</div>'
             f'<div style="color:#4a5c6a;font-size:13px;line-height:1.5;margin:2px 0 10px">{e(n["frase"])}</div>'
             '<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:13px;color:#4a5c6a">'
             + "".join(f'<tr><td style="padding:6px 18px 6px 0">{t}</td><td style="padding:6px 0">{est(v, 105)}</td></tr>'
-                      for t, v in (("Equipo", n["equipo"]), ("Precio", n["precio"])))
-            + '</table></div>' if n else "")
+                      for t, v in (("Equipo", n["equipo"]), ("Precio", n["precio"])) if n["total"])
+            + '</table></div>' if n else
+            f'<div style="color:#4a5c6a;font-size:12px;margin:10px 0 16px">{e(SIN_NOTA)}.</div>')
     aviso = f"Disponible en {e(o['tienda'])}" if tipo == "stock" else f"Bajó de S/ {antes:,.2f} en {e(o['tienda'])}"
     return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="'
             f'border-bottom:1px solid #ccd0cf"><tr>'

@@ -105,6 +105,19 @@ def agrupar(ofertas):
             ofertas[k]["grupo"] = hashlib.sha1(g.encode()).hexdigest()[:10]
 
 
+def deducir(o):
+    """BTU y tipo que la tienda no dice con todas sus letras pero se saben por el nombre o el codigo del modelo."""
+    t = normal(o["producto"])
+    if not o.get("btu"):
+        m = (re.search(r"\b(9|12|18|24|36) btu\b", t) or re.search(r"\b(\d{1,2})[.,]000\b", t)
+             or re.search(r"\b(?:mm[ti]|easx|eaix|nsc|vm)(09|12|18|24|36)", t))
+        o["btu"] = int(m[1]) * 1000 if m else None
+    if not o.get("formato"):
+        o["formato"] = ("Piso techo" if re.search(r"\btecho\b", t) else "Portátil" if re.search(r"\bacp\d|pacpor", t)
+                        else "Split" if re.search(r"\bpared\b|\b(mm[ti]|easx|eaix|nsc|vm)\d\d", t)
+                        or (o.get("tecnologia") == "Inverter" and (o.get("btu") or 0) >= 9000) else None)
+
+
 def es_del_rubro(p, b):
     """Por nombre, o por categoria si el nombre trae BTU (hay equipos que no dicen "aire acondicionado")."""
     nombre = normal(p["productName"])
@@ -305,10 +318,13 @@ def precios(o):
     t = f"S/ {o['precio']:,.2f}" + (f" (antes S/ {o['antes']:,.2f})" if o.get("antes") else "")
     p = o.get("promo")
     i = nota.INSTALACION.get(o.get("formato"))
-    t += f"\nInstalación aparte: S/ {i[0]:,} a S/ {i[1]:,}" if i else ""
+    t += f"\nInstalación aparte: S/ {i[0]:,} a S/ {i[1]:,}" if i else "\nInstalación aparte: pide cotización" if i == [] else ""
     n = o.get("nota")
     t += (f"\nS/ {p['precio']:,.2f} con {p['tipo']}, ahorras S/ {o['precio'] - p['precio']:,.2f}" if p else "")
-    return t + (f"\n{n['total']} de 5 estrellas: {n['veredicto'].lower()}. {n['frase']}" if n else "")
+    if not n:
+        return t + f"\n{nota.SIN_NOTA}"
+    solo = "" if n["total"] else "Solo el equipo, "
+    return t + f"\n{solo}{n['total'] or n['equipo']} de 5 estrellas: {n['veredicto'].lower()}. {n['frase']}"
 
 
 def telegram(avisos, precio_max):
@@ -345,6 +361,8 @@ def guardar(datos):
         if (o["ficha"] or {}).get("inverter"):
             o["tecnologia"] = o["tecnologia"] or "Inverter"
     agrupar(datos["ofertas"])
+    for o in datos["ofertas"].values():
+        deducir(o)
     datos["notas"] = nota.calificar(datos["ofertas"])
     datos["instalacion"] = nota.INSTALACION
     for k, o in datos["ofertas"].items():
